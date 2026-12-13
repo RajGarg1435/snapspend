@@ -1,0 +1,27 @@
+# --- Gradle build output ---
+.gradle/
+build/
+
+# --- Android Studio / IntelliJ settings ---
+.idea/
+*.iml
+
+# --- This computer's own settings (never share) ---
+local.properties
+
+# --- Secrets and signing keys (never commit) ---
+*.jks
+*.keystore
+keystore.properties
+google-services.json
+
+# --- Built app files (we publish the APK via GitHub Release, not in git) ---
+*.apk
+*.aab
+
+# --- Misc ---
+.cxx/
+.externalNativeBuild/
+captures/
+*.log
+Thumbs.db
