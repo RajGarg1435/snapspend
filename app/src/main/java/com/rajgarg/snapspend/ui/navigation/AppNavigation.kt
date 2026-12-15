@@ -15,6 +15,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -32,6 +33,7 @@ import com.rajgarg.snapspend.ui.screens.AddEditScreen
 import com.rajgarg.snapspend.ui.screens.HomeScreen
 import com.rajgarg.snapspend.ui.screens.SettingsScreen
 import com.rajgarg.snapspend.ui.screens.StatsScreen
+import com.rajgarg.snapspend.ui.viewmodels.AddEditViewModel
 import com.rajgarg.snapspend.ui.viewmodels.HomeViewModel
 
 private data class TabItem(
@@ -76,7 +78,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         },
         floatingActionButton = {
             if (currentKey == Home) {
-                FloatingActionButton(onClick = { backStack.add(AddEdit) }) {
+                FloatingActionButton(onClick = { backStack.add(AddEdit()) }) {
                     Icon(
                         imageVector = Icons.Filled.Add,
                         contentDescription = stringResource(R.string.action_add_expense)
@@ -98,12 +100,29 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     HomeScreen(
                         uiState = uiState,
-                        onAddSampleClick = viewModel::addSampleExpense,
+                        onExpenseClick = { id -> backStack.add(AddEdit(expenseId = id)) },
                         onDeleteClick = viewModel::deleteExpense,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
-                entry<AddEdit> { AddEditScreen(modifier = Modifier.padding(innerPadding)) }
+                entry<AddEdit> { key ->
+                    val viewModel = hiltViewModel<AddEditViewModel, AddEditViewModel.Factory>(
+                        creationCallback = { factory -> factory.create(key) }
+                    )
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    LaunchedEffect(viewModel) {
+                        viewModel.closeEvents.collect { backStack.removeLastOrNull() }
+                    }
+                    AddEditScreen(
+                        uiState = uiState,
+                        onAmountChange = viewModel::onAmountChange,
+                        onCategorySelected = viewModel::onCategorySelected,
+                        onDateSelected = viewModel::onDateSelected,
+                        onNoteChange = viewModel::onNoteChange,
+                        onSaveClick = viewModel::onSaveClick,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
                 entry<Stats> { StatsScreen(modifier = Modifier.padding(innerPadding)) }
                 entry<Settings> { SettingsScreen(modifier = Modifier.padding(innerPadding)) }
             }

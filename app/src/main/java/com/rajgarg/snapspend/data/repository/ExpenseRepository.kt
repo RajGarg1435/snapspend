@@ -4,7 +4,6 @@ import com.rajgarg.snapspend.data.db.Category
 import com.rajgarg.snapspend.data.db.CategoryDao
 import com.rajgarg.snapspend.data.db.Expense
 import com.rajgarg.snapspend.data.db.ExpenseDao
-import com.rajgarg.snapspend.data.db.ExpenseSource
 import com.rajgarg.snapspend.data.db.ExpenseWithCategory
 import kotlinx.coroutines.flow.Flow
 import javax.inject.Inject
@@ -15,28 +14,25 @@ class ExpenseRepository @Inject constructor(
 ) {
     fun observeExpenses(): Flow<List<ExpenseWithCategory>> = expenseDao.observeAll()
 
+    fun observeCategories(): Flow<List<Category>> = categoryDao.observeAll()
+
+    suspend fun getExpense(id: Long): Expense? = expenseDao.getById(id)
+
+    suspend fun saveExpense(expense: Expense) {
+        if (expense.id == 0L) {
+            expenseDao.insert(expense)
+        } else {
+            expenseDao.update(expense)
+        }
+    }
+
+    suspend fun deleteExpense(id: Long) = expenseDao.deleteById(id)
+
     suspend fun seedCategoriesIfEmpty() {
         if (categoryDao.count() == 0) {
             categoryDao.insertAll(defaultCategories)
         }
     }
-
-    suspend fun addSampleExpense() {
-        val category = categoryDao.getFirst() ?: return
-        val now = System.currentTimeMillis()
-        expenseDao.insert(
-            Expense(
-                amountMinor = 25000,
-                categoryId = category.id,
-                note = "Sample expense",
-                date = now,
-                createdAt = now,
-                source = ExpenseSource.MANUAL
-            )
-        )
-    }
-
-    suspend fun deleteExpense(id: Long) = expenseDao.deleteById(id)
 
     private val defaultCategories = listOf(
         Category(name = "Food", colour = 0xFFE57373),

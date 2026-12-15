@@ -7,7 +7,7 @@ import kotlinx.serialization.Serializable
 data object Home : NavKey
 
 @Serializable
-data object AddEdit : NavKey
+data class AddEdit(val expenseId: Long? = null) : NavKey
 
 @Serializable
 data object Stats : NavKey

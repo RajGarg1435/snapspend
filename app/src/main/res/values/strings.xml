@@ -10,4 +10,19 @@
     <string name="home_error">Something went wrong</string>
     <string name="action_add_sample">Add sample expense (test)</string>
     <string name="action_delete_expense">Delete expense</string>
+    <string name="title_add_expense">Add expense</string>
+    <string name="title_edit_expense">Edit expense</string>
+    <string name="label_amount">Amount (INR)</string>
+    <string name="label_category">Category</string>
+    <string name="label_note">Note (optional)</string>
+    <string name="button_date">Date: %1$s</string>
+    <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="error_amount_empty">Enter an amount</string>
+    <string name="error_amount_invalid">Enter a valid amount, like 250 or 250.50</string>
+    <string name="error_amount_zero">Amount must be greater than zero</string>
+    <string name="error_amount_large">Amount can be at most ₹10,00,000</string>
+    <string name="error_category_required">Choose a category</string>
+    <string name="error_save_failed">Could not save. Please try again.</string>
 </resources>

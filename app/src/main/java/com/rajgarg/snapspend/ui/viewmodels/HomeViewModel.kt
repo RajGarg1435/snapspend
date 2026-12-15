@@ -40,10 +40,6 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch { repository.seedCategoriesIfEmpty() }
     }
 
-    fun addSampleExpense() {
-        viewModelScope.launch { repository.addSampleExpense() }
-    }
-
     fun deleteExpense(id: Long) {
         viewModelScope.launch { repository.deleteExpense(id) }
     }

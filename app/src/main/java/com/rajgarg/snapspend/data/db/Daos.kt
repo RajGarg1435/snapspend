@@ -5,6 +5,7 @@ import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
 import androidx.room.Transaction
+import androidx.room.Update
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -15,8 +16,8 @@ interface CategoryDao {
     @Query("SELECT COUNT(*) FROM category")
     suspend fun count(): Int
 
-    @Query("SELECT * FROM category ORDER BY id LIMIT 1")
-    suspend fun getFirst(): Category?
+    @Query("SELECT * FROM category ORDER BY id")
+    fun observeAll(): Flow<List<Category>>
 }
 
 @Dao
@@ -25,8 +26,14 @@ interface ExpenseDao {
     @Query("SELECT * FROM expense ORDER BY date DESC, createdAt DESC")
     fun observeAll(): Flow<List<ExpenseWithCategory>>
 
+    @Query("SELECT * FROM expense WHERE id = :id")
+    suspend fun getById(id: Long): Expense?
+
     @Insert
     suspend fun insert(expense: Expense): Long
+
+    @Update
+    suspend fun update(expense: Expense)
 
     @Query("DELETE FROM expense WHERE id = :id")
     suspend fun deleteById(id: Long)
