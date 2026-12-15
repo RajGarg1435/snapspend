@@ -15,18 +15,24 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.NavKey
 import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberNavBackStack
+import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.ui.screens.AddEditScreen
 import com.rajgarg.snapspend.ui.screens.HomeScreen
 import com.rajgarg.snapspend.ui.screens.SettingsScreen
 import com.rajgarg.snapspend.ui.screens.StatsScreen
+import com.rajgarg.snapspend.ui.viewmodels.HomeViewModel
 
 private data class TabItem(
     val key: NavKey,
@@ -82,8 +88,21 @@ fun AppNavigation(modifier: Modifier = Modifier) {
         NavDisplay(
             backStack = backStack,
             onBack = { backStack.removeLastOrNull() },
+            entryDecorators = listOf(
+                rememberSaveableStateHolderNavEntryDecorator(),
+                rememberViewModelStoreNavEntryDecorator()
+            ),
             entryProvider = entryProvider<NavKey> {
-                entry<Home> { HomeScreen(modifier = Modifier.padding(innerPadding)) }
+                entry<Home> {
+                    val viewModel: HomeViewModel = hiltViewModel()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    HomeScreen(
+                        uiState = uiState,
+                        onAddSampleClick = viewModel::addSampleExpense,
+                        onDeleteClick = viewModel::deleteExpense,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
                 entry<AddEdit> { AddEditScreen(modifier = Modifier.padding(innerPadding)) }
                 entry<Stats> { StatsScreen(modifier = Modifier.padding(innerPadding)) }
                 entry<Settings> { SettingsScreen(modifier = Modifier.padding(innerPadding)) }

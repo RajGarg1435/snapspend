@@ -5,4 +5,9 @@
     <string name="screen_stats">Stats</string>
     <string name="screen_settings">Settings</string>
     <string name="action_add_expense">Add expense</string>
+
+    <string name="home_empty">No expenses yet</string>
+    <string name="home_error">Something went wrong</string>
+    <string name="action_add_sample">Add sample expense (test)</string>
+    <string name="action_delete_expense">Delete expense</string>
 </resources>
