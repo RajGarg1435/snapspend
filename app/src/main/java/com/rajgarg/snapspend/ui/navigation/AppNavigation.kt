@@ -100,6 +100,8 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
                     HomeScreen(
                         uiState = uiState,
+                        onPreviousMonth = viewModel::onPreviousMonth,
+                        onNextMonth = viewModel::onNextMonth,
                         onExpenseClick = { id -> backStack.add(AddEdit(expenseId = id)) },
                         onDeleteClick = viewModel::deleteExpense,
                         modifier = Modifier.padding(innerPadding)

@@ -21,6 +21,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberDatePickerState
@@ -36,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.ui.components.formatDate
+import com.rajgarg.snapspend.ui.components.todayUtcMillis
 import com.rajgarg.snapspend.ui.viewmodels.AddEditUiState
 import com.rajgarg.snapspend.ui.viewmodels.AmountError
 
@@ -124,6 +126,13 @@ fun AddEditScreen(
             ) {
                 Text(text = stringResource(R.string.button_date, formatDate(uiState.dateMillis)))
             }
+            if (uiState.dateError) {
+                Text(
+                    text = stringResource(R.string.error_date_future),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
 
             OutlinedTextField(
                 value = uiState.note,
@@ -151,7 +160,14 @@ fun AddEditScreen(
         }
 
         if (showDatePicker) {
-            val pickerState = rememberDatePickerState(initialSelectedDateMillis = uiState.dateMillis)
+            val pickerState = rememberDatePickerState(
+                initialSelectedDateMillis = uiState.dateMillis,
+                selectableDates = object : SelectableDates {
+                    // Only today and past dates can be picked.
+                    override fun isSelectableDate(utcTimeMillis: Long): Boolean =
+                        utcTimeMillis <= todayUtcMillis()
+                }
+            )
             DatePickerDialog(
                 onDismissRequest = { showDatePicker = false },
                 confirmButton = {

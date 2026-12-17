@@ -26,6 +26,13 @@ interface ExpenseDao {
     @Query("SELECT * FROM expense ORDER BY date DESC, createdAt DESC")
     fun observeAll(): Flow<List<ExpenseWithCategory>>
 
+    @Transaction
+    @Query(
+        "SELECT * FROM expense WHERE date >= :startMillis AND date < :endMillis " +
+                "ORDER BY date DESC, createdAt DESC"
+    )
+    fun observeBetween(startMillis: Long, endMillis: Long): Flow<List<ExpenseWithCategory>>
+
     @Query("SELECT * FROM expense WHERE id = :id")
     suspend fun getById(id: Long): Expense?
 

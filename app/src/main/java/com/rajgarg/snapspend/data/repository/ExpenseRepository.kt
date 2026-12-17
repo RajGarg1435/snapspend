@@ -14,6 +14,12 @@ class ExpenseRepository @Inject constructor(
 ) {
     fun observeExpenses(): Flow<List<ExpenseWithCategory>> = expenseDao.observeAll()
 
+    /** Expenses with startMillis <= date < endMillis (one month, for example). */
+    fun observeExpensesBetween(
+        startMillis: Long,
+        endMillis: Long
+    ): Flow<List<ExpenseWithCategory>> = expenseDao.observeBetween(startMillis, endMillis)
+
     fun observeCategories(): Flow<List<Category>> = categoryDao.observeAll()
 
     suspend fun getExpense(id: Long): Expense? = expenseDao.getById(id)

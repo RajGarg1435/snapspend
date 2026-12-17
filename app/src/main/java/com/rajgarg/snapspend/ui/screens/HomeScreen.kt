@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +16,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -31,34 +34,100 @@ import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.data.db.ExpenseWithCategory
 import com.rajgarg.snapspend.ui.components.formatDate
 import com.rajgarg.snapspend.ui.components.formatMoney
+import com.rajgarg.snapspend.ui.components.formatMonth
+import com.rajgarg.snapspend.ui.viewmodels.HomeContent
 import com.rajgarg.snapspend.ui.viewmodels.HomeUiState
 
 @Composable
 fun HomeScreen(
     uiState: HomeUiState,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit,
     onExpenseClick: (Long) -> Unit,
     onDeleteClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    when (uiState) {
-        HomeUiState.Loading -> CenteredContent(modifier) { CircularProgressIndicator() }
-        HomeUiState.Empty -> CenteredContent(modifier) {
-            Text(text = stringResource(R.string.home_empty))
-        }
-        HomeUiState.Error -> CenteredContent(modifier) {
-            Text(text = stringResource(R.string.home_error))
-        }
-        is HomeUiState.Success -> LazyColumn(modifier = modifier.fillMaxSize()) {
-            items(items = uiState.expenses, key = { it.expense.id }) { item ->
-                ExpenseRow(item = item, onClick = onExpenseClick, onDeleteClick = onDeleteClick)
+    Column(modifier = modifier.fillMaxSize()) {
+        MonthHeader(
+            uiState = uiState,
+            onPreviousMonth = onPreviousMonth,
+            onNextMonth = onNextMonth
+        )
+
+        val contentModifier = Modifier
+            .weight(1f)
+            .fillMaxWidth()
+
+        when (val content = uiState.content) {
+            HomeContent.Loading -> CenteredContent(contentModifier) {
+                CircularProgressIndicator()
+            }
+            HomeContent.Empty -> CenteredContent(contentModifier) {
+                Text(text = stringResource(R.string.home_empty_month))
+            }
+            HomeContent.Error -> CenteredContent(contentModifier) {
+                Text(text = stringResource(R.string.home_error))
+            }
+            is HomeContent.Success -> LazyColumn(
+                modifier = contentModifier,
+                contentPadding = PaddingValues(bottom = 88.dp)
+            ) {
+                items(items = content.expenses, key = { it.expense.id }) { item ->
+                    ExpenseRow(
+                        item = item,
+                        onClick = onExpenseClick,
+                        onDeleteClick = onDeleteClick
+                    )
+                }
             }
         }
     }
 }
 
 @Composable
+private fun MonthHeader(
+    uiState: HomeUiState,
+    onPreviousMonth: () -> Unit,
+    onNextMonth: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 8.dp, vertical = 8.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onPreviousMonth) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = stringResource(R.string.action_previous_month)
+                )
+            }
+            Text(
+                text = formatMonth(uiState.month),
+                style = MaterialTheme.typography.titleLarge,
+                modifier = Modifier.padding(horizontal = 8.dp)
+            )
+            IconButton(onClick = onNextMonth, enabled = uiState.canGoNext) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowForward,
+                    contentDescription = stringResource(R.string.action_next_month)
+                )
+            }
+        }
+        Text(
+            text = stringResource(
+                R.string.home_month_total,
+                formatMoney(uiState.totalMinor, "INR")
+            ),
+            style = MaterialTheme.typography.titleMedium
+        )
+    }
+}
+
+@Composable
 private fun CenteredContent(modifier: Modifier, content: @Composable () -> Unit) {
-    Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+    Box(modifier = modifier, contentAlignment = Alignment.Center) {
         content()
     }
 }

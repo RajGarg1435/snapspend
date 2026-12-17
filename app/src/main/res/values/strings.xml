@@ -25,4 +25,9 @@
     <string name="error_amount_large">Amount can be at most ₹10,00,000</string>
     <string name="error_category_required">Choose a category</string>
     <string name="error_save_failed">Could not save. Please try again.</string>
+    <string name="error_date_future">Date can\'t be in the future</string>
+    <string name="home_month_total">Total spent: %1$s</string>
+    <string name="home_empty_month">No expenses this month</string>
+    <string name="action_previous_month">Previous month</string>
+    <string name="action_next_month">Next month</string>
 </resources>

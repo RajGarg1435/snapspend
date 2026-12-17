@@ -36,6 +36,7 @@ data class AddEditUiState(
     val selectedCategoryId: Long? = null,
     val categoryError: Boolean = false,
     val dateMillis: Long = todayUtcMillis(),
+    val dateError: Boolean = false,
     val note: String = "",
     val saveFailed: Boolean = false
 )
@@ -107,7 +108,7 @@ class AddEditViewModel @AssistedInject constructor(
     }
 
     fun onDateSelected(millis: Long) {
-        _uiState.update { it.copy(dateMillis = millis) }
+        _uiState.update { it.copy(dateMillis = millis, dateError = false) }
     }
 
     fun onNoteChange(text: String) {
@@ -120,6 +121,7 @@ class AddEditViewModel @AssistedInject constructor(
 
         val minor = parseAmountMinor(state.amountText)
         val categoryId = state.selectedCategoryId
+        val dateInFuture = state.dateMillis > todayUtcMillis()
         val amountError = when {
             state.amountText.isBlank() -> AmountError.Empty
             minor == null -> AmountError.Invalid
@@ -127,9 +129,13 @@ class AddEditViewModel @AssistedInject constructor(
             minor > MAX_AMOUNT_MINOR -> AmountError.TooLarge
             else -> null
         }
-        if (amountError != null || minor == null || categoryId == null) {
+        if (amountError != null || minor == null || categoryId == null || dateInFuture) {
             _uiState.update {
-                it.copy(amountError = amountError, categoryError = categoryId == null)
+                it.copy(
+                    amountError = amountError,
+                    categoryError = categoryId == null,
+                    dateError = dateInFuture
+                )
             }
             return
         }
