@@ -1,5 +1,11 @@
 package com.rajgarg.snapspend.ui.screens
 
+import android.content.Context
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -7,27 +13,44 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.ui.viewmodels.SettingsUiState
 import kotlin.math.roundToInt
+
+private const val GITHUB_URL = "https://github.com/RajGarg1435/snapspend"
 
 @Composable
 fun SettingsScreen(
@@ -39,6 +62,7 @@ fun SettingsScreen(
     Column(
         modifier = modifier
             .fillMaxSize()
+            .verticalScroll(rememberScrollState())
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
@@ -60,6 +84,9 @@ fun SettingsScreen(
                 onReminderDayChanged = onReminderDayChanged
             )
         }
+
+        HorizontalDivider()
+        AboutSection()
     }
 }
 
@@ -109,7 +136,7 @@ private fun ReminderSettings(
             onValueChange = { sliderValue = it },
             onValueChangeFinished = { onReminderDayChanged(sliderValue.roundToInt()) },
             valueRange = 1f..28f,
-            steps = 26, // 28 positions: day 1 .. day 28
+            steps = 26, // 28 positions: day 1 to day 28
             enabled = state.reminderEnabled
         )
     }
@@ -118,4 +145,80 @@ private fun ReminderSettings(
         text = stringResource(R.string.settings_reminder_time_note),
         style = MaterialTheme.typography.bodySmall
     )
+}
+
+@Composable
+private fun AboutSection() {
+    // UI-only state: survives rotation, needs no ViewModel.
+    var expanded by rememberSaveable { mutableStateOf(false) }
+    val arrowAngle by animateFloatAsState(
+        targetValue = if (expanded) 180f else 0f,
+        label = "aboutArrow"
+    )
+    val context = LocalContext.current
+    val versionName = remember { context.appVersionName() }
+    val uriHandler = LocalUriHandler.current
+    val expandedText = stringResource(R.string.state_expanded)
+    val collapsedText = stringResource(R.string.state_collapsed)
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .clickable(role = Role.Button) { expanded = !expanded }
+                .semantics { stateDescription = if (expanded) expandedText else collapsedText }
+                .padding(vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = stringResource(R.string.settings_about_title),
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.weight(1f)
+            )
+            Icon(
+                imageVector = Icons.Default.ArrowDropDown,
+                contentDescription = null, // the row's state is announced via semantics
+                modifier = Modifier.rotate(arrowAngle)
+            )
+        }
+
+        // Default enter/exit = fade + expand/shrink vertically (the "slide" effect).
+        AnimatedVisibility(visible = expanded) {
+            Column(
+                modifier = Modifier.padding(bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.settings_about_version, versionName),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_developer),
+                    style = MaterialTheme.typography.titleSmall
+                )
+                Text(
+                    text = stringResource(R.string.settings_about_description),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+                TextButton(onClick = { uriHandler.openUri(GITHUB_URL) }) {
+                    Text(text = stringResource(R.string.settings_about_github))
+                }
+            }
+        }
+    }
+}
+
+private fun Context.appVersionName(): String {
+    val info = try {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            packageManager.getPackageInfo(packageName, PackageManager.PackageInfoFlags.of(0))
+        } else {
+            @Suppress("DEPRECATION")
+            packageManager.getPackageInfo(packageName, 0)
+        }
+    } catch (e: PackageManager.NameNotFoundException) {
+        null
+    }
+    return info?.versionName ?: "1.0"
 }

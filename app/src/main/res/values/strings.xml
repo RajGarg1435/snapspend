@@ -56,4 +56,11 @@
     <string name="settings_reminder_description">Get a reminder once a month to add your expenses.</string>
     <string name="settings_reminder_day">Remind me on day %1$d of every month</string>
     <string name="settings_reminder_time_note">Reminders arrive at 9:00 AM.</string>
+    <string name="settings_about_title">About SnapSpend</string>
+    <string name="settings_about_version">Version %1$s</string>
+    <string name="settings_about_developer">Developed by Raj Garg with ❤️</string>
+    <string name="settings_about_description">SnapSpend is an offline expense tracker. Receipts are scanned on your phone and your data never leaves it. Built while learning and building apps like this.</string>
+    <string name="settings_about_github">View source on GitHub</string>
+    <string name="state_expanded">Expanded</string>
+    <string name="state_collapsed">Collapsed</string>
 </resources>
