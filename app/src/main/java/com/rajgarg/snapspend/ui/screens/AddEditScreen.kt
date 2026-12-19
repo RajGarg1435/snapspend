@@ -57,6 +57,7 @@ private fun AmountError.messageRes(): Int = when (this) {
 @StringRes
 private fun ScanResult.messageRes(): Int = when (this) {
     ScanResult.Filled -> R.string.scan_filled
+    ScanResult.FilledGuess -> R.string.scan_filled_guess
     ScanResult.NoAmount -> R.string.scan_no_amount
     ScanResult.Failed -> R.string.scan_failed
 }
@@ -121,10 +122,10 @@ fun AddEditScreen(
             uiState.scanResult?.let { result ->
                 Text(
                     text = stringResource(result.messageRes()),
-                    color = if (result == ScanResult.Filled) {
-                        MaterialTheme.colorScheme.primary
-                    } else {
-                        MaterialTheme.colorScheme.error
+                    color = when (result) {
+                        ScanResult.Filled -> MaterialTheme.colorScheme.primary
+                        ScanResult.FilledGuess -> MaterialTheme.colorScheme.tertiary
+                        ScanResult.NoAmount, ScanResult.Failed -> MaterialTheme.colorScheme.error
                     },
                     style = MaterialTheme.typography.bodySmall
                 )

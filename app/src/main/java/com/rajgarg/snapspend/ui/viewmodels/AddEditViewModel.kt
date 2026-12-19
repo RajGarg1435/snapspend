@@ -29,7 +29,7 @@ import kotlin.coroutines.cancellation.CancellationException
 
 enum class AmountError { Empty, Invalid, NotPositive, TooLarge }
 
-enum class ScanResult { Filled, NoAmount, Failed }
+enum class ScanResult { Filled, FilledGuess, NoAmount, Failed }
 
 data class AddEditUiState(
     val isEdit: Boolean = false,
@@ -141,8 +141,8 @@ class AddEditViewModel @AssistedInject constructor(
         viewModelScope.launch {
             try {
                 val text = recognizer.recognize(uri)
-                val minor = parser.parseTotalMinor(text)
-                if (minor == null) {
+                val parsed = parser.parseTotal(text)
+                if (parsed == null) {
                     _uiState.update {
                         it.copy(isScanning = false, scanResult = ScanResult.NoAmount)
                     }
@@ -151,9 +151,13 @@ class AddEditViewModel @AssistedInject constructor(
                     _uiState.update {
                         it.copy(
                             isScanning = false,
-                            amountText = minorToPlainText(minor),
+                            amountText = minorToPlainText(parsed.amountMinor),
                             amountError = null,
-                            scanResult = ScanResult.Filled
+                            scanResult = if (parsed.isGuess) {
+                                ScanResult.FilledGuess
+                            } else {
+                                ScanResult.Filled
+                            }
                         )
                     }
                 }

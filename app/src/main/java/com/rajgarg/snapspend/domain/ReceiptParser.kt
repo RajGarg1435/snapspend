@@ -3,9 +3,14 @@ package com.rajgarg.snapspend.domain
 import javax.inject.Inject
 
 /**
+ * Result of parsing a receipt.
+ * isGuess = true means no "total" keyword was found and the largest amount was used.
+ */
+data class ParsedTotal(val amountMinor: Long, val isGuess: Boolean)
+
+/**
  * Finds the total amount in text read from a receipt (OCR output).
  * Pure Kotlin: no Android classes, so it can be unit tested on the JVM.
- * Returns the amount in paise, or null if nothing trustworthy is found.
  */
 class ReceiptParser @Inject constructor() {
 
@@ -15,7 +20,7 @@ class ReceiptParser @Inject constructor() {
         val hasDecimals: Boolean  // looked like 450.00
     )
 
-    fun parseTotalMinor(rawText: String): Long? {
+    fun parseTotal(rawText: String): ParsedTotal? {
         val lines = rawText.lines().map { it.trim() }.filter { it.isNotEmpty() }
         if (lines.isEmpty()) return null
 
@@ -30,13 +35,15 @@ class ReceiptParser @Inject constructor() {
             best = amount
             bestPriority = priority
         }
-        if (best != null) return best
+        if (best != null) return ParsedTotal(amountMinor = best, isGuess = false)
 
-        // Step 2: no keyword found -> largest amount that looks like money.
-        return lines
+        // Step 2: no keyword found -> largest amount that looks like money (a guess).
+        val largest = lines
             .flatMap { amountsIn(it) }
             .filter { it.hasMarker || it.hasDecimals }
             .maxOfOrNull { it.minor }
+            ?: return null
+        return ParsedTotal(amountMinor = largest, isGuess = true)
     }
 
     /** 3 = strong keyword, 2 = plain "total", 0 = not a total line. */

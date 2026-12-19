@@ -35,4 +35,5 @@
     <string name="scan_filled">Amount filled from the receipt. Please check it before saving.</string>
     <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
     <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
+    <string name="scan_filled_guess">No clear total found, so the largest amount was filled. Please check it carefully.</string>
 </resources>

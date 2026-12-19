@@ -8,7 +8,7 @@ class ReceiptParserTest {
 
     private val parser = ReceiptParser()
 
-    private fun parse(text: String): Long? = parser.parseTotalMinor(text)
+    private fun parse(text: String): Long? = parser.parseTotal(text)?.amountMinor
 
     @Test
     fun totalLine_isPicked() {
