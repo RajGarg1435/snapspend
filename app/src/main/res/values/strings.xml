@@ -36,4 +36,6 @@
     <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
     <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
     <string name="scan_filled_guess">No clear total found, so the largest amount was filled. Please check it carefully.</string>
+    <string name="action_take_photo">Take photo</string>
+    <string name="action_pick_photo">From gallery</string>
 </resources>

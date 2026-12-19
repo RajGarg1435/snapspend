@@ -45,6 +45,9 @@ import com.rajgarg.snapspend.ui.components.todayUtcMillis
 import com.rajgarg.snapspend.ui.viewmodels.AddEditUiState
 import com.rajgarg.snapspend.ui.viewmodels.AmountError
 import com.rajgarg.snapspend.ui.viewmodels.ScanResult
+import androidx.compose.foundation.layout.Row
+import androidx.compose.ui.platform.LocalContext
+import com.rajgarg.snapspend.ui.components.createReceiptPhotoUri
 
 @StringRes
 private fun AmountError.messageRes(): Int = when (this) {
@@ -82,6 +85,18 @@ fun AddEditScreen(
     ) { uri ->
         if (uri != null) onReceiptSelected(uri)
     }
+    val context = LocalContext.current
+
+    // Uri of the photo being taken; saved so it survives rotation while the camera is open.
+    var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    val takePhoto = rememberLauncherForActivityResult(
+        ActivityResultContracts.TakePicture()
+    ) { success ->
+        val photoUri = pendingPhotoUri
+        if (success && photoUri != null) onReceiptSelected(photoUri)
+        pendingPhotoUri = null
+    }
+
 
     if (uiState.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -104,19 +119,37 @@ fun AddEditScreen(
                 style = MaterialTheme.typography.headlineSmall
             )
 
-            OutlinedButton(
-                onClick = {
-                    pickReceipt.launch(
-                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                    )
-                },
-                enabled = !uiState.isScanning,
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
+                OutlinedButton(
+                    onClick = {
+                        val photoUri = createReceiptPhotoUri(context)
+                        pendingPhotoUri = photoUri
+                        takePhoto.launch(photoUri)
+                    },
+                    enabled = !uiState.isScanning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = stringResource(R.string.action_take_photo))
+                }
+                OutlinedButton(
+                    onClick = {
+                        pickReceipt.launch(
+                            PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                        )
+                    },
+                    enabled = !uiState.isScanning,
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Text(text = stringResource(R.string.action_pick_photo))
+                }
+            }
+            if (uiState.isScanning) {
                 Text(
-                    text = stringResource(
-                        if (uiState.isScanning) R.string.scan_reading else R.string.action_scan_receipt
-                    )
+                    text = stringResource(R.string.scan_reading),
+                    style = MaterialTheme.typography.bodySmall
                 )
             }
             uiState.scanResult?.let { result ->
