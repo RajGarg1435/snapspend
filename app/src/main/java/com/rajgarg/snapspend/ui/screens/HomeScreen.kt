@@ -19,12 +19,18 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -47,6 +53,9 @@ fun HomeScreen(
     onDeleteClick: (Long) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    // Id of the expense waiting for delete confirmation (null = no dialog).
+    var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+
     Column(modifier = modifier.fillMaxSize()) {
         MonthHeader(
             uiState = uiState,
@@ -76,11 +85,48 @@ fun HomeScreen(
                     ExpenseRow(
                         item = item,
                         onClick = onExpenseClick,
-                        onDeleteClick = onDeleteClick
+                        onDeleteClick = { id -> pendingDeleteId = id }
                     )
                 }
             }
         }
+    }
+
+    val pendingId = pendingDeleteId
+    if (pendingId != null) {
+        val item = (uiState.content as? HomeContent.Success)
+            ?.expenses
+            ?.firstOrNull { it.expense.id == pendingId }
+        AlertDialog(
+            onDismissRequest = { pendingDeleteId = null },
+            title = { Text(text = stringResource(R.string.dialog_delete_title)) },
+            text = {
+                Text(
+                    text = if (item != null) {
+                        stringResource(
+                            R.string.dialog_delete_message_item,
+                            item.category.name,
+                            formatMoney(item.expense.amountMinor, item.expense.currency)
+                        )
+                    } else {
+                        stringResource(R.string.dialog_delete_message)
+                    }
+                )
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    onDeleteClick(pendingId)
+                    pendingDeleteId = null
+                }) {
+                    Text(text = stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDeleteId = null }) {
+                    Text(text = stringResource(R.string.action_cancel))
+                }
+            }
+        )
     }
 }
 
