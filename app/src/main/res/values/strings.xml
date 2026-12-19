@@ -42,4 +42,12 @@
     <string name="dialog_delete_message_item">%1$s · %2$s will be removed. This cannot be undone.</string>
     <string name="dialog_delete_message">This expense will be removed. This cannot be undone.</string>
     <string name="action_delete">Delete</string>
+    <string name="stats_range_months">%1$d months</string>
+    <string name="stats_total">Total</string>
+    <string name="stats_average">Average per month</string>
+    <string name="stats_by_category">By category</string>
+    <string name="stats_chart_description">Bar chart of spending per month</string>
+    <string name="stats_percent">%1$d%%</string>
+    <string name="stats_empty">No expenses in this period</string>
+    <string name="stats_error">Could not load statistics</string>
 </resources>

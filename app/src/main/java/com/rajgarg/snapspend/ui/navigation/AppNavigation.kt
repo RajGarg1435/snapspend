@@ -35,6 +35,7 @@ import com.rajgarg.snapspend.ui.screens.SettingsScreen
 import com.rajgarg.snapspend.ui.screens.StatsScreen
 import com.rajgarg.snapspend.ui.viewmodels.AddEditViewModel
 import com.rajgarg.snapspend.ui.viewmodels.HomeViewModel
+import com.rajgarg.snapspend.ui.viewmodels.StatsViewModel
 
 private data class TabItem(
     val key: NavKey,
@@ -126,7 +127,15 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
-                entry<Stats> { StatsScreen(modifier = Modifier.padding(innerPadding)) }
+                entry<Stats> {
+                    val viewModel: StatsViewModel = hiltViewModel()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    StatsScreen(
+                        uiState = uiState,
+                        onRangeSelected = viewModel::onRangeSelected,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
                 entry<Settings> { SettingsScreen(modifier = Modifier.padding(innerPadding)) }
             }
         )
