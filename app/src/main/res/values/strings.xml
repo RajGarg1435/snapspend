@@ -50,4 +50,6 @@
     <string name="stats_percent">%1$d%%</string>
     <string name="stats_empty">No expenses in this period</string>
     <string name="stats_error">Could not load statistics</string>
+    <string name="stats_range_this_month">This month</string>
+    <string name="stats_pie_description">Pie chart of spending by category</string>
 </resources>

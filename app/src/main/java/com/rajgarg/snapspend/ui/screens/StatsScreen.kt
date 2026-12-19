@@ -42,9 +42,13 @@ import com.rajgarg.snapspend.ui.viewmodels.StatsRange
 import com.rajgarg.snapspend.ui.viewmodels.StatsUiState
 import java.time.YearMonth
 import java.time.format.TextStyle
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import java.util.Locale
 import kotlin.math.roundToInt
+import androidx.compose.ui.graphics.drawscope.Stroke
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun StatsScreen(
     uiState: StatsUiState,
@@ -63,12 +67,23 @@ fun StatsScreen(
             style = MaterialTheme.typography.headlineSmall
         )
 
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
             StatsRange.entries.forEach { range ->
                 FilterChip(
                     selected = range == uiState.range,
                     onClick = { onRangeSelected(range) },
-                    label = { Text(text = stringResource(R.string.stats_range_months, range.months)) }
+                    label = {
+                        Text(
+                            text = if (range.months == 1) {
+                                stringResource(R.string.stats_range_this_month)
+                            } else {
+                                stringResource(R.string.stats_range_months, range.months)
+                            }
+                        )
+                    }
                 )
             }
         }
@@ -100,6 +115,9 @@ private fun CenteredMessage(content: @Composable () -> Unit) {
 
 @Composable
 private fun StatsContentView(content: StatsContent.Success) {
+    // A bar chart and a monthly average only make sense for more than one month.
+    val multiMonth = content.months.size > 1
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -109,14 +127,18 @@ private fun StatsContentView(content: StatsContent.Success) {
             value = formatMoney(content.periodTotalMinor, "INR"),
             modifier = Modifier.weight(1f)
         )
-        SummaryBlock(
-            label = stringResource(R.string.stats_average),
-            value = formatMoney(content.averagePerMonthMinor, "INR"),
-            modifier = Modifier.weight(1f)
-        )
+        if (multiMonth) {
+            SummaryBlock(
+                label = stringResource(R.string.stats_average),
+                value = formatMoney(content.averagePerMonthMinor, "INR"),
+                modifier = Modifier.weight(1f)
+            )
+        }
     }
 
-    MonthlyBarChart(months = content.months)
+    if (multiMonth) {
+        MonthlyBarChart(months = content.months)
+    }
 
     Text(
         text = stringResource(R.string.stats_by_category),
@@ -124,6 +146,42 @@ private fun StatsContentView(content: StatsContent.Success) {
     )
     content.categories.forEach { category ->
         CategoryRow(category)
+    }
+}
+
+@Composable
+private fun CategoryPieChart(categories: List<CategoryTotal>, modifier: Modifier = Modifier) {
+    val chartDescription = stringResource(R.string.stats_pie_description)
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Canvas(
+            modifier = Modifier
+                .size(200.dp)
+                .semantics { contentDescription = chartDescription }
+        ) {
+            val strokeWidth = 36.dp.toPx()
+            // The ring is drawn centred on its edge, so shrink the square by one stroke width.
+            val diameter = size.minDimension - strokeWidth
+            val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+
+            var startAngle = -90f // start at 12 o'clock
+            categories.forEach { category ->
+                val sweep = category.share * 360f
+                drawArc(
+                    color = Color(category.colour),
+                    startAngle = startAngle,
+                    sweepAngle = sweep,
+                    useCenter = false,
+                    topLeft = topLeft,
+                    size = Size(diameter, diameter),
+                    style = Stroke(width = strokeWidth)
+                )
+                startAngle += sweep
+            }
+        }
     }
 }
 

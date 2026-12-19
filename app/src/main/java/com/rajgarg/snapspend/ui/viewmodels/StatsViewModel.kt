@@ -24,6 +24,7 @@ import java.time.ZoneOffset
 import javax.inject.Inject
 
 enum class StatsRange(val months: Int) {
+    One(1),
     Three(3),
     Six(6),
     Twelve(12)
@@ -60,7 +61,7 @@ class StatsViewModel @Inject constructor(
     private val repository: ExpenseRepository
 ) : ViewModel() {
 
-    private val selectedRange = MutableStateFlow(StatsRange.Three)
+    private val selectedRange = MutableStateFlow(StatsRange.One)
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val uiState: StateFlow<StatsUiState> = selectedRange
