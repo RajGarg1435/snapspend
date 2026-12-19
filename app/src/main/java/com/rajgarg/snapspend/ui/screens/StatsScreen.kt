@@ -2,9 +2,13 @@ package com.rajgarg.snapspend.ui.screens
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
@@ -22,12 +27,19 @@ import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -42,11 +54,13 @@ import com.rajgarg.snapspend.ui.viewmodels.StatsRange
 import com.rajgarg.snapspend.ui.viewmodels.StatsUiState
 import java.time.YearMonth
 import java.time.format.TextStyle
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import java.util.Locale
+import kotlin.math.atan2
+import kotlin.math.hypot
 import kotlin.math.roundToInt
-import androidx.compose.ui.graphics.drawscope.Stroke
+
+private val PieSize = 220.dp
+private val PieStrokeWidth = 36.dp
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -118,6 +132,9 @@ private fun StatsContentView(content: StatsContent.Success) {
     // One month: a pie of categories. More months: a bar chart per month plus an average.
     val multiMonth = content.months.size > 1
 
+    // Which category is selected in the pie (null = none). Reset when the data changes.
+    var selectedIndex by rememberSaveable(content.categories) { mutableStateOf<Int?>(null) }
+
     Row(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp)
@@ -139,54 +156,27 @@ private fun StatsContentView(content: StatsContent.Success) {
     if (multiMonth) {
         MonthlyBarChart(months = content.months)
     } else {
-        CategoryPieChart(categories = content.categories)
+        CategoryPieChart(
+            categories = content.categories,
+            totalMinor = content.periodTotalMinor,
+            selectedIndex = selectedIndex,
+            onSelect = { selectedIndex = it }
+        )
     }
 
     Text(
         text = stringResource(R.string.stats_by_category),
         style = MaterialTheme.typography.titleMedium
     )
-    content.categories.forEach { category ->
-        CategoryRow(category)
+    content.categories.forEachIndexed { index, category ->
+        CategoryRow(
+            category = category,
+            selected = !multiMonth && index == selectedIndex,
+            clickable = !multiMonth,
+            onClick = { selectedIndex = if (selectedIndex == index) null else index }
+        )
     }
 }
-
-@Composable
-private fun CategoryPieChart(categories: List<CategoryTotal>, modifier: Modifier = Modifier) {
-    val chartDescription = stringResource(R.string.stats_pie_description)
-
-    Box(
-        modifier = modifier.fillMaxWidth(),
-        contentAlignment = Alignment.Center
-    ) {
-        Canvas(
-            modifier = Modifier
-                .size(200.dp)
-                .semantics { contentDescription = chartDescription }
-        ) {
-            val strokeWidth = 36.dp.toPx()
-            // The ring is drawn centred on its edge, so shrink the square by one stroke width.
-            val diameter = size.minDimension - strokeWidth
-            val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
-
-            var startAngle = -90f // start at 12 o'clock
-            categories.forEach { category ->
-                val sweep = category.share * 360f
-                drawArc(
-                    color = Color(category.colour),
-                    startAngle = startAngle,
-                    sweepAngle = sweep,
-                    useCenter = false,
-                    topLeft = topLeft,
-                    size = Size(diameter, diameter),
-                    style = Stroke(width = strokeWidth)
-                )
-                startAngle += sweep
-            }
-        }
-    }
-}
-
 
 @Composable
 private fun SummaryBlock(label: String, value: String, modifier: Modifier = Modifier) {
@@ -247,8 +237,122 @@ private fun shortMonthLabel(month: YearMonth): String =
     month.month.getDisplayName(TextStyle.SHORT, Locale.getDefault())
 
 @Composable
-private fun CategoryRow(category: CategoryTotal) {
-    Column(modifier = Modifier.fillMaxWidth()) {
+private fun CategoryPieChart(
+    categories: List<CategoryTotal>,
+    totalMinor: Long,
+    selectedIndex: Int?,
+    onSelect: (Int?) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val chartDescription = stringResource(R.string.stats_pie_description)
+    val selected = selectedIndex?.let { categories.getOrNull(it) }
+
+    Box(
+        modifier = modifier.fillMaxWidth(),
+        contentAlignment = Alignment.Center
+    ) {
+        Box(contentAlignment = Alignment.Center) {
+            Canvas(
+                modifier = Modifier
+                    .size(PieSize)
+                    .semantics { contentDescription = chartDescription }
+                    .pointerInput(categories, selectedIndex) {
+                        detectTapGestures { tap ->
+                            val dx = tap.x - size.width / 2f
+                            val dy = tap.y - size.height / 2f
+                            val distance = hypot(dx, dy)
+                            val outerRadius = minOf(size.width, size.height) / 2f
+                            val innerRadius = outerRadius - PieStrokeWidth.toPx()
+                            // Tap on the hole or outside the ring clears the selection.
+                            if (distance < innerRadius || distance > outerRadius) {
+                                onSelect(null)
+                                return@detectTapGestures
+                            }
+                            // Angle measured clockwise from 12 o'clock, 0..360.
+                            var angle = Math.toDegrees(atan2(dy, dx).toDouble()).toFloat() + 90f
+                            if (angle < 0f) angle += 360f
+                            var cumulative = 0f
+                            var hit: Int? = null
+                            categories.forEachIndexed { index, category ->
+                                cumulative += category.share * 360f
+                                if (hit == null && angle < cumulative) hit = index
+                            }
+                            onSelect(if (hit == selectedIndex) null else hit)
+                        }
+                    }
+            ) {
+                val strokeWidth = PieStrokeWidth.toPx()
+                // The ring is drawn centred on its edge, so shrink the square by one stroke width.
+                val diameter = size.minDimension - strokeWidth
+                val topLeft = Offset((size.width - diameter) / 2f, (size.height - diameter) / 2f)
+
+                var startAngle = -90f // start at 12 o'clock
+                categories.forEachIndexed { index, category ->
+                    val sweep = category.share * 360f
+                    // When a slice is selected, the others fade.
+                    val alpha = if (selectedIndex == null || selectedIndex == index) 1f else 0.3f
+                    drawArc(
+                        color = Color(category.colour).copy(alpha = alpha),
+                        startAngle = startAngle,
+                        sweepAngle = sweep,
+                        useCenter = false,
+                        topLeft = topLeft,
+                        size = Size(diameter, diameter),
+                        style = Stroke(width = strokeWidth)
+                    )
+                    startAngle += sweep
+                }
+            }
+
+            // Text inside the hole: the selected category, or the total.
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                if (selected != null) {
+                    Text(
+                        text = selected.name,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
+                    Text(
+                        text = formatMoney(selected.totalMinor, "INR"),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    Text(
+                        text = stringResource(
+                            R.string.stats_percent,
+                            (selected.share * 100).roundToInt()
+                        ),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                } else {
+                    Text(
+                        text = stringResource(R.string.stats_total),
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                    Text(
+                        text = formatMoney(totalMinor, "INR"),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CategoryRow(
+    category: CategoryTotal,
+    selected: Boolean,
+    clickable: Boolean,
+    onClick: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (selected) MaterialTheme.colorScheme.surfaceVariant else Color.Transparent)
+            .then(if (clickable) Modifier.clickable(onClick = onClick) else Modifier)
+            .padding(8.dp)
+    ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
