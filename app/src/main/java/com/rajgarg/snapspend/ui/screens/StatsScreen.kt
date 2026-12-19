@@ -115,7 +115,7 @@ private fun CenteredMessage(content: @Composable () -> Unit) {
 
 @Composable
 private fun StatsContentView(content: StatsContent.Success) {
-    // A bar chart and a monthly average only make sense for more than one month.
+    // One month: a pie of categories. More months: a bar chart per month plus an average.
     val multiMonth = content.months.size > 1
 
     Row(
@@ -138,6 +138,8 @@ private fun StatsContentView(content: StatsContent.Success) {
 
     if (multiMonth) {
         MonthlyBarChart(months = content.months)
+    } else {
+        CategoryPieChart(categories = content.categories)
     }
 
     Text(
@@ -184,6 +186,7 @@ private fun CategoryPieChart(categories: List<CategoryTotal>, modifier: Modifier
         }
     }
 }
+
 
 @Composable
 private fun SummaryBlock(label: String, value: String, modifier: Modifier = Modifier) {
