@@ -121,6 +121,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         onCategorySelected = viewModel::onCategorySelected,
                         onDateSelected = viewModel::onDateSelected,
                         onNoteChange = viewModel::onNoteChange,
+                        onReceiptSelected = viewModel::onReceiptSelected,
                         onSaveClick = viewModel::onSaveClick,
                         modifier = Modifier.padding(innerPadding)
                     )

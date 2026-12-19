@@ -1,5 +1,9 @@
 package com.rajgarg.snapspend.ui.screens
 
+import android.net.Uri
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,6 +44,7 @@ import com.rajgarg.snapspend.ui.components.formatDate
 import com.rajgarg.snapspend.ui.components.todayUtcMillis
 import com.rajgarg.snapspend.ui.viewmodels.AddEditUiState
 import com.rajgarg.snapspend.ui.viewmodels.AmountError
+import com.rajgarg.snapspend.ui.viewmodels.ScanResult
 
 @StringRes
 private fun AmountError.messageRes(): Int = when (this) {
@@ -47,6 +52,13 @@ private fun AmountError.messageRes(): Int = when (this) {
     AmountError.Invalid -> R.string.error_amount_invalid
     AmountError.NotPositive -> R.string.error_amount_zero
     AmountError.TooLarge -> R.string.error_amount_large
+}
+
+@StringRes
+private fun ScanResult.messageRes(): Int = when (this) {
+    ScanResult.Filled -> R.string.scan_filled
+    ScanResult.NoAmount -> R.string.scan_no_amount
+    ScanResult.Failed -> R.string.scan_failed
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -57,10 +69,18 @@ fun AddEditScreen(
     onCategorySelected: (Long) -> Unit,
     onDateSelected: (Long) -> Unit,
     onNoteChange: (String) -> Unit,
+    onReceiptSelected: (Uri) -> Unit,
     onSaveClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     var showDatePicker by rememberSaveable { mutableStateOf(false) }
+
+    // System photo picker: no storage permission needed.
+    val pickReceipt = rememberLauncherForActivityResult(
+        ActivityResultContracts.PickVisualMedia()
+    ) { uri ->
+        if (uri != null) onReceiptSelected(uri)
+    }
 
     if (uiState.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -82,6 +102,33 @@ fun AddEditScreen(
                 ),
                 style = MaterialTheme.typography.headlineSmall
             )
+
+            OutlinedButton(
+                onClick = {
+                    pickReceipt.launch(
+                        PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                    )
+                },
+                enabled = !uiState.isScanning,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(
+                    text = stringResource(
+                        if (uiState.isScanning) R.string.scan_reading else R.string.action_scan_receipt
+                    )
+                )
+            }
+            uiState.scanResult?.let { result ->
+                Text(
+                    text = stringResource(result.messageRes()),
+                    color = if (result == ScanResult.Filled) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.error
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
 
             OutlinedTextField(
                 value = uiState.amountText,

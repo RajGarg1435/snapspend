@@ -30,4 +30,9 @@
     <string name="home_empty_month">No expenses this month</string>
     <string name="action_previous_month">Previous month</string>
     <string name="action_next_month">Next month</string>
+    <string name="action_scan_receipt">Scan receipt</string>
+    <string name="scan_reading">Reading receipt…</string>
+    <string name="scan_filled">Amount filled from the receipt. Please check it before saving.</string>
+    <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
+    <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
 </resources>

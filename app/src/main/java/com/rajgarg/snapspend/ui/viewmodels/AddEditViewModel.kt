@@ -1,11 +1,14 @@
 package com.rajgarg.snapspend.ui.viewmodels
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajgarg.snapspend.data.db.Category
 import com.rajgarg.snapspend.data.db.Expense
 import com.rajgarg.snapspend.data.db.ExpenseSource
+import com.rajgarg.snapspend.data.ocr.ReceiptTextRecognizer
 import com.rajgarg.snapspend.data.repository.ExpenseRepository
+import com.rajgarg.snapspend.domain.ReceiptParser
 import com.rajgarg.snapspend.ui.components.MAX_AMOUNT_MINOR
 import com.rajgarg.snapspend.ui.components.minorToPlainText
 import com.rajgarg.snapspend.ui.components.parseAmountMinor
@@ -26,10 +29,14 @@ import kotlin.coroutines.cancellation.CancellationException
 
 enum class AmountError { Empty, Invalid, NotPositive, TooLarge }
 
+enum class ScanResult { Filled, NoAmount, Failed }
+
 data class AddEditUiState(
     val isEdit: Boolean = false,
     val isLoading: Boolean = false,
     val isSaving: Boolean = false,
+    val isScanning: Boolean = false,
+    val scanResult: ScanResult? = null,
     val amountText: String = "",
     val amountError: AmountError? = null,
     val categories: List<Category> = emptyList(),
@@ -44,7 +51,9 @@ data class AddEditUiState(
 @HiltViewModel(assistedFactory = AddEditViewModel.Factory::class)
 class AddEditViewModel @AssistedInject constructor(
     @Assisted private val key: AddEdit,
-    private val repository: ExpenseRepository
+    private val repository: ExpenseRepository,
+    private val recognizer: ReceiptTextRecognizer,
+    private val parser: ReceiptParser
 ) : ViewModel() {
 
     @AssistedFactory
@@ -62,6 +71,9 @@ class AddEditViewModel @AssistedInject constructor(
     val closeEvents = _closeEvents.receiveAsFlow()
 
     private var existing: Expense? = null
+
+    // True once a scan has filled the amount; such an expense is saved with source = SCAN.
+    private var filledFromScan = false
 
     init {
         viewModelScope.launch {
@@ -100,7 +112,14 @@ class AddEditViewModel @AssistedInject constructor(
 
     fun onAmountChange(text: String) {
         val filtered = text.filter { it.isDigit() || it == '.' || it == ',' }.take(15)
-        _uiState.update { it.copy(amountText = filtered, amountError = null, saveFailed = false) }
+        _uiState.update {
+            it.copy(
+                amountText = filtered,
+                amountError = null,
+                scanResult = null,
+                saveFailed = false
+            )
+        }
     }
 
     fun onCategorySelected(id: Long) {
@@ -113,6 +132,37 @@ class AddEditViewModel @AssistedInject constructor(
 
     fun onNoteChange(text: String) {
         _uiState.update { it.copy(note = text.take(200)) }
+    }
+
+    /** Called with the image the user picked. Fills the amount field; never saves by itself. */
+    fun onReceiptSelected(uri: Uri) {
+        if (_uiState.value.isScanning) return
+        _uiState.update { it.copy(isScanning = true, scanResult = null) }
+        viewModelScope.launch {
+            try {
+                val text = recognizer.recognize(uri)
+                val minor = parser.parseTotalMinor(text)
+                if (minor == null) {
+                    _uiState.update {
+                        it.copy(isScanning = false, scanResult = ScanResult.NoAmount)
+                    }
+                } else {
+                    filledFromScan = true
+                    _uiState.update {
+                        it.copy(
+                            isScanning = false,
+                            amountText = minorToPlainText(minor),
+                            amountError = null,
+                            scanResult = ScanResult.Filled
+                        )
+                    }
+                }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                _uiState.update { it.copy(isScanning = false, scanResult = ScanResult.Failed) }
+            }
+        }
     }
 
     fun onSaveClick() {
@@ -141,9 +191,10 @@ class AddEditViewModel @AssistedInject constructor(
         }
 
         _uiState.update { it.copy(isSaving = true, saveFailed = false) }
+        val base = existing
+        val source = if (filledFromScan) ExpenseSource.SCAN else base?.source ?: ExpenseSource.MANUAL
         viewModelScope.launch {
             val now = System.currentTimeMillis()
-            val base = existing
             val expense = Expense(
                 id = base?.id ?: 0L,
                 amountMinor = minor,
@@ -152,7 +203,7 @@ class AddEditViewModel @AssistedInject constructor(
                 note = state.note.trim(),
                 date = state.dateMillis,
                 createdAt = base?.createdAt ?: now,
-                source = base?.source ?: ExpenseSource.MANUAL
+                source = source
             )
             try {
                 repository.saveExpense(expense)
