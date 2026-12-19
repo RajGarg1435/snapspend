@@ -13,6 +13,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
+import com.rajgarg.snapspend.ui.viewmodels.SettingsViewModel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -136,7 +137,16 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(innerPadding)
                     )
                 }
-                entry<Settings> { SettingsScreen(modifier = Modifier.padding(innerPadding)) }
+                entry<Settings> {
+                    val viewModel: SettingsViewModel = hiltViewModel()
+                    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    SettingsScreen(
+                        uiState = uiState,
+                        onReminderToggled = viewModel::onReminderToggled,
+                        onReminderDayChanged = viewModel::onReminderDayChanged,
+                        modifier = Modifier.padding(innerPadding)
+                    )
+                }
             }
         )
     }

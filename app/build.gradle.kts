@@ -65,6 +65,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.mlkit.text.recognition)
+    implementation(libs.androidx.datastore.preferences)
 
 
     testImplementation(libs.junit)

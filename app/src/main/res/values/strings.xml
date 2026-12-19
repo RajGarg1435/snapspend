@@ -52,4 +52,8 @@
     <string name="stats_error">Could not load statistics</string>
     <string name="stats_range_this_month">This month</string>
     <string name="stats_pie_description">Pie chart of spending by category</string>
+    <string name="settings_reminder_title">Monthly reminder</string>
+    <string name="settings_reminder_description">Get a reminder once a month to add your expenses.</string>
+    <string name="settings_reminder_day">Remind me on day %1$d of every month</string>
+    <string name="settings_reminder_time_note">Reminders arrive at 9:00 AM.</string>
 </resources>
