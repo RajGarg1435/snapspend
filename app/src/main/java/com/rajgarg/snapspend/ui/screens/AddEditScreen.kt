@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -36,18 +37,21 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rajgarg.snapspend.R
+import com.rajgarg.snapspend.ui.components.createReceiptPhotoUri
 import com.rajgarg.snapspend.ui.components.formatDate
 import com.rajgarg.snapspend.ui.components.todayUtcMillis
 import com.rajgarg.snapspend.ui.viewmodels.AddEditUiState
 import com.rajgarg.snapspend.ui.viewmodels.AmountError
+import com.rajgarg.snapspend.ui.viewmodels.NOTE_MAX_LENGTH
 import com.rajgarg.snapspend.ui.viewmodels.ScanResult
-import androidx.compose.foundation.layout.Row
-import androidx.compose.ui.platform.LocalContext
-import com.rajgarg.snapspend.ui.components.createReceiptPhotoUri
+
+private const val DAY_MILLIS = 86_400_000L
 
 @StringRes
 private fun AmountError.messageRes(): Int = when (this) {
@@ -96,7 +100,6 @@ fun AddEditScreen(
         if (success && photoUri != null) onReceiptSelected(photoUri)
         pendingPhotoUri = null
     }
-
 
     if (uiState.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -201,6 +204,21 @@ fun AddEditScreen(
                 )
             }
 
+            // Quick date chips: one tap for the most common days. Dates are UTC-midnight millis.
+            val today = todayUtcMillis()
+            val yesterday = today - DAY_MILLIS
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    selected = uiState.dateMillis == today,
+                    onClick = { onDateSelected(today) },
+                    label = { Text(text = stringResource(R.string.date_today)) }
+                )
+                FilterChip(
+                    selected = uiState.dateMillis == yesterday,
+                    onClick = { onDateSelected(yesterday) },
+                    label = { Text(text = stringResource(R.string.date_yesterday)) }
+                )
+            }
             OutlinedButton(
                 onClick = { showDatePicker = true },
                 modifier = Modifier.fillMaxWidth()
@@ -219,6 +237,17 @@ fun AddEditScreen(
                 value = uiState.note,
                 onValueChange = onNoteChange,
                 label = { Text(text = stringResource(R.string.label_note)) },
+                supportingText = {
+                    Text(
+                        text = stringResource(
+                            R.string.note_counter,
+                            uiState.note.length,
+                            NOTE_MAX_LENGTH
+                        ),
+                        modifier = Modifier.fillMaxWidth(),
+                        textAlign = TextAlign.End
+                    )
+                },
                 maxLines = 3,
                 modifier = Modifier.fillMaxWidth()
             )

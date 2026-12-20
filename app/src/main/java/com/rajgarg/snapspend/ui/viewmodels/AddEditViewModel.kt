@@ -32,6 +32,7 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class AmountError { Empty, Invalid, NotPositive, TooLarge }
 
 enum class ScanResult { Filled, FilledGuess, NoAmount, Failed }
+const val NOTE_MAX_LENGTH = 200
 
 data class AddEditUiState(
     val isEdit: Boolean = false,
@@ -134,7 +135,7 @@ class AddEditViewModel @AssistedInject constructor(
     }
 
     fun onNoteChange(text: String) {
-        _uiState.update { it.copy(note = text.take(200)) }
+        _uiState.update { it.copy(note = text.take(NOTE_MAX_LENGTH)) }
     }
 
     /** Called with the image the user picked. Fills the amount field; never saves by itself. */
