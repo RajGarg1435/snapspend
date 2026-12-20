@@ -13,7 +13,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
-import com.rajgarg.snapspend.ui.viewmodels.SettingsViewModel
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -36,6 +35,7 @@ import com.rajgarg.snapspend.ui.screens.SettingsScreen
 import com.rajgarg.snapspend.ui.screens.StatsScreen
 import com.rajgarg.snapspend.ui.viewmodels.AddEditViewModel
 import com.rajgarg.snapspend.ui.viewmodels.HomeViewModel
+import com.rajgarg.snapspend.ui.viewmodels.SettingsViewModel
 import com.rajgarg.snapspend.ui.viewmodels.StatsViewModel
 
 private data class TabItem(
@@ -106,6 +106,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         onNextMonth = viewModel::onNextMonth,
                         onExpenseClick = { id -> backStack.add(AddEdit(expenseId = id)) },
                         onDeleteClick = viewModel::deleteExpense,
+                        onAddClick = { backStack.add(AddEdit()) },
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

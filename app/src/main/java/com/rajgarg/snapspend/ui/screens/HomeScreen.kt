@@ -2,6 +2,7 @@ package com.rajgarg.snapspend.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -20,6 +22,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -34,7 +37,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.data.db.ExpenseWithCategory
@@ -51,6 +56,7 @@ fun HomeScreen(
     onNextMonth: () -> Unit,
     onExpenseClick: (Long) -> Unit,
     onDeleteClick: (Long) -> Unit,
+    onAddClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Id of the expense waiting for delete confirmation (null = no dialog).
@@ -71,9 +77,12 @@ fun HomeScreen(
             HomeContent.Loading -> CenteredContent(contentModifier) {
                 CircularProgressIndicator()
             }
-            HomeContent.Empty -> CenteredContent(contentModifier) {
-                Text(text = stringResource(R.string.home_empty_month))
-            }
+            HomeContent.Empty -> EmptyState(
+                // The next-month arrow is disabled only on the current month.
+                isCurrentMonth = !uiState.canGoNext,
+                onAddClick = onAddClick,
+                modifier = contentModifier
+            )
             HomeContent.Error -> CenteredContent(contentModifier) {
                 Text(text = stringResource(R.string.home_error))
             }
@@ -175,6 +184,48 @@ private fun MonthHeader(
 private fun CenteredContent(modifier: Modifier, content: @Composable () -> Unit) {
     Box(modifier = modifier, contentAlignment = Alignment.Center) {
         content()
+    }
+}
+
+/**
+ * Friendly empty state. The "add" button is shown only for the current month,
+ * because adding an expense to a past, empty month is much less common.
+ */
+@Composable
+private fun EmptyState(
+    isCurrentMonth: Boolean,
+    onAddClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            painter = painterResource(R.drawable.ic_notification),
+            contentDescription = null, // decorative
+            modifier = Modifier.size(64.dp),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.height(16.dp))
+        Text(
+            text = stringResource(R.string.home_empty_month),
+            style = MaterialTheme.typography.titleMedium
+        )
+        if (isCurrentMonth) {
+            Spacer(modifier = Modifier.height(8.dp))
+            Text(
+                text = stringResource(R.string.home_empty_hint),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            Spacer(modifier = Modifier.height(24.dp))
+            Button(onClick = onAddClick) {
+                Text(text = stringResource(R.string.action_add_expense))
+            }
+        }
     }
 }
 

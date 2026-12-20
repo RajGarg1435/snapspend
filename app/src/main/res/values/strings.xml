@@ -76,4 +76,5 @@
     <string name="date_today">Today</string>
     <string name="date_yesterday">Yesterday</string>
     <string name="note_counter">%1$d/%2$d</string>
+    <string name="home_empty_hint">Add an expense by hand or scan a receipt.</string>
 </resources>
