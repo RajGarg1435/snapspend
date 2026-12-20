@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajgarg.snapspend.data.reminder.ReminderScheduler
 import com.rajgarg.snapspend.data.settings.SettingsRepository
+import com.rajgarg.snapspend.data.sound.Sound
+import com.rajgarg.snapspend.data.sound.SoundEffects
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -17,21 +19,24 @@ sealed interface SettingsUiState {
     data object Loading : SettingsUiState
     data class Success(
         val reminderEnabled: Boolean,
-        val reminderDay: Int
+        val reminderDay: Int,
+        val soundEnabled: Boolean
     ) : SettingsUiState
 }
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val repository: SettingsRepository,
-    private val reminderScheduler: ReminderScheduler
+    private val reminderScheduler: ReminderScheduler,
+    private val soundEffects: SoundEffects
 ) : ViewModel() {
 
     val uiState: StateFlow<SettingsUiState> = repository.settings
         .map<_, SettingsUiState> { settings ->
             SettingsUiState.Success(
                 reminderEnabled = settings.reminderEnabled,
-                reminderDay = settings.reminderDay
+                reminderDay = settings.reminderDay,
+                soundEnabled = settings.soundEnabled
             )
         }
         .stateIn(
@@ -58,6 +63,12 @@ class SettingsViewModel @Inject constructor(
                 reminderScheduler.schedule(day)
             }
         }
+    }
+
+    fun onSoundToggled(enabled: Boolean) {
+        viewModelScope.launch { repository.setSoundEnabled(enabled) }
+        // Preview: lets the user hear what they just turned on.
+        if (enabled) soundEffects.playNow(Sound.SAVED)
     }
 
     // Temporary: used to test the notification without waiting a month. Removed on Day 13.

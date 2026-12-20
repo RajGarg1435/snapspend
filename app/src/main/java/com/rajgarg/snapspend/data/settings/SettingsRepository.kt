@@ -15,7 +15,8 @@ import javax.inject.Singleton
 
 data class AppSettings(
     val reminderEnabled: Boolean = false,
-    val reminderDay: Int = 1 // day of the month, 1..28
+    val reminderDay: Int = 1, // day of the month, 1..28
+    val soundEnabled: Boolean = true
 )
 
 @Singleton
@@ -30,7 +31,8 @@ class SettingsRepository @Inject constructor(
         .map { prefs ->
             AppSettings(
                 reminderEnabled = prefs[KEY_REMINDER_ENABLED] ?: false,
-                reminderDay = (prefs[KEY_REMINDER_DAY] ?: DEFAULT_DAY).coerceIn(1, 28)
+                reminderDay = (prefs[KEY_REMINDER_DAY] ?: DEFAULT_DAY).coerceIn(1, 28),
+                soundEnabled = prefs[KEY_SOUND_ENABLED] ?: true
             )
         }
 
@@ -42,9 +44,14 @@ class SettingsRepository @Inject constructor(
         dataStore.edit { it[KEY_REMINDER_DAY] = day.coerceIn(1, 28) }
     }
 
+    suspend fun setSoundEnabled(enabled: Boolean) {
+        dataStore.edit { it[KEY_SOUND_ENABLED] = enabled }
+    }
+
     private companion object {
         val KEY_REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
         val KEY_REMINDER_DAY = intPreferencesKey("reminder_day")
+        val KEY_SOUND_ENABLED = booleanPreferencesKey("sound_enabled")
         const val DEFAULT_DAY = 1
     }
 }

@@ -8,6 +8,8 @@ import com.rajgarg.snapspend.data.db.Expense
 import com.rajgarg.snapspend.data.db.ExpenseSource
 import com.rajgarg.snapspend.data.ocr.ReceiptTextRecognizer
 import com.rajgarg.snapspend.data.repository.ExpenseRepository
+import com.rajgarg.snapspend.data.sound.Sound
+import com.rajgarg.snapspend.data.sound.SoundEffects
 import com.rajgarg.snapspend.domain.ReceiptParser
 import com.rajgarg.snapspend.ui.components.MAX_AMOUNT_MINOR
 import com.rajgarg.snapspend.ui.components.minorToPlainText
@@ -53,7 +55,8 @@ class AddEditViewModel @AssistedInject constructor(
     @Assisted private val key: AddEdit,
     private val repository: ExpenseRepository,
     private val recognizer: ReceiptTextRecognizer,
-    private val parser: ReceiptParser
+    private val parser: ReceiptParser,
+    private val soundEffects: SoundEffects
 ) : ViewModel() {
 
     @AssistedFactory
@@ -148,6 +151,8 @@ class AddEditViewModel @AssistedInject constructor(
                     }
                 } else {
                     filledFromScan = true
+                    // Success sound only for a confident total, not for a guess.
+                    if (!parsed.isGuess) soundEffects.play(Sound.SCAN_DONE)
                     _uiState.update {
                         it.copy(
                             isScanning = false,
@@ -211,6 +216,7 @@ class AddEditViewModel @AssistedInject constructor(
             )
             try {
                 repository.saveExpense(expense)
+                soundEffects.play(Sound.SAVED)
                 _closeEvents.send(Unit)
             } catch (e: CancellationException) {
                 throw e

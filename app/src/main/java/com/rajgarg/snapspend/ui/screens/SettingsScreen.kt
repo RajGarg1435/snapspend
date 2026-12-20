@@ -63,6 +63,7 @@ fun SettingsScreen(
     onReminderToggled: (Boolean) -> Unit,
     onReminderDayChanged: (Int) -> Unit,
     onSendTestNotification: () -> Unit,
+    onSoundToggled: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -116,14 +117,21 @@ fun SettingsScreen(
             ) {
                 CircularProgressIndicator()
             }
-            is SettingsUiState.Success -> ReminderSettings(
-                state = uiState,
-                showBlockedHint = showBlockedHint,
-                onReminderToggled = handleToggle,
-                onReminderDayChanged = onReminderDayChanged,
-                onOpenNotificationSettings = openNotificationSettings,
-                onSendTestNotification = onSendTestNotification
-            )
+            is SettingsUiState.Success -> {
+                ReminderSettings(
+                    state = uiState,
+                    showBlockedHint = showBlockedHint,
+                    onReminderToggled = handleToggle,
+                    onReminderDayChanged = onReminderDayChanged,
+                    onOpenNotificationSettings = openNotificationSettings,
+                    onSendTestNotification = onSendTestNotification
+                )
+                HorizontalDivider()
+                SoundSettings(
+                    enabled = uiState.soundEnabled,
+                    onToggled = onSoundToggled
+                )
+            }
         }
 
         HorizontalDivider()

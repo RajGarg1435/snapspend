@@ -145,6 +145,7 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         onReminderToggled = viewModel::onReminderToggled,
                         onReminderDayChanged = viewModel::onReminderDayChanged,
                         onSendTestNotification = viewModel::onSendTestNotification,
+                        onSoundToggled = viewModel::onSoundToggled,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

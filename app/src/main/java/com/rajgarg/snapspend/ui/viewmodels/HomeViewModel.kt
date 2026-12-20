@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajgarg.snapspend.data.db.ExpenseWithCategory
 import com.rajgarg.snapspend.data.repository.ExpenseRepository
+import com.rajgarg.snapspend.data.sound.Sound
+import com.rajgarg.snapspend.data.sound.SoundEffects
 import com.rajgarg.snapspend.ui.components.currentYearMonth
 import com.rajgarg.snapspend.ui.components.endMillisUtc
 import com.rajgarg.snapspend.ui.components.startMillisUtc
@@ -37,7 +39,8 @@ data class HomeUiState(
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
-    private val repository: ExpenseRepository
+    private val repository: ExpenseRepository,
+    private val soundEffects: SoundEffects
 ) : ViewModel() {
 
     private val selectedMonth = MutableStateFlow(currentYearMonth())
@@ -86,6 +89,9 @@ class HomeViewModel @Inject constructor(
     }
 
     fun deleteExpense(id: Long) {
-        viewModelScope.launch { repository.deleteExpense(id) }
+        viewModelScope.launch {
+            repository.deleteExpense(id)
+            soundEffects.play(Sound.DELETED)
+        }
     }
 }
