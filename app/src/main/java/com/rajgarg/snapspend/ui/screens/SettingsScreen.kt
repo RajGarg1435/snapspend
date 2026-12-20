@@ -1,8 +1,12 @@
 package com.rajgarg.snapspend.ui.screens
 
+import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.clickable
@@ -46,6 +50,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.rajgarg.snapspend.R
 import com.rajgarg.snapspend.ui.viewmodels.SettingsUiState
 import kotlin.math.roundToInt
@@ -57,8 +62,41 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     onReminderToggled: (Boolean) -> Unit,
     onReminderDayChanged: (Int) -> Unit,
+    onSendTestNotification: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+    var showBlockedHint by rememberSaveable { mutableStateOf(false) }
+
+    // Android 13+: the system shows the permission dialog; we only turn the reminder on if allowed.
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        showBlockedHint = !granted
+        if (granted) onReminderToggled(true)
+    }
+
+    val handleToggle: (Boolean) -> Unit = { enable ->
+        showBlockedHint = false
+        val needsPermission = enable &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) != PackageManager.PERMISSION_GRANTED
+        if (needsPermission) {
+            permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+        } else {
+            onReminderToggled(enable)
+        }
+    }
+
+    val openNotificationSettings: () -> Unit = {
+        val intent = Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+        context.startActivity(intent)
+    }
+
     Column(
         modifier = modifier
             .fillMaxSize()
@@ -80,8 +118,11 @@ fun SettingsScreen(
             }
             is SettingsUiState.Success -> ReminderSettings(
                 state = uiState,
-                onReminderToggled = onReminderToggled,
-                onReminderDayChanged = onReminderDayChanged
+                showBlockedHint = showBlockedHint,
+                onReminderToggled = handleToggle,
+                onReminderDayChanged = onReminderDayChanged,
+                onOpenNotificationSettings = openNotificationSettings,
+                onSendTestNotification = onSendTestNotification
             )
         }
 
@@ -93,8 +134,11 @@ fun SettingsScreen(
 @Composable
 private fun ReminderSettings(
     state: SettingsUiState.Success,
+    showBlockedHint: Boolean,
     onReminderToggled: (Boolean) -> Unit,
-    onReminderDayChanged: (Int) -> Unit
+    onReminderDayChanged: (Int) -> Unit,
+    onOpenNotificationSettings: () -> Unit,
+    onSendTestNotification: () -> Unit
 ) {
     // The whole row is the touch target for the switch (48dp+ and one TalkBack element).
     Row(
@@ -122,6 +166,19 @@ private fun ReminderSettings(
         Switch(checked = state.reminderEnabled, onCheckedChange = null)
     }
 
+    if (showBlockedHint) {
+        Column {
+            Text(
+                text = stringResource(R.string.settings_notifications_blocked),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error
+            )
+            TextButton(onClick = onOpenNotificationSettings) {
+                Text(text = stringResource(R.string.settings_open_notification_settings))
+            }
+        }
+    }
+
     // The slider moves freely while dragging; the value is saved once, when the finger lifts.
     var sliderValue by remember(state.reminderDay) {
         mutableFloatStateOf(state.reminderDay.toFloat())
@@ -145,6 +202,14 @@ private fun ReminderSettings(
         text = stringResource(R.string.settings_reminder_time_note),
         style = MaterialTheme.typography.bodySmall
     )
+
+    // Temporary (Day 13: remove). Runs the real worker once, right now.
+    TextButton(
+        onClick = onSendTestNotification,
+        enabled = state.reminderEnabled
+    ) {
+        Text(text = stringResource(R.string.settings_send_test))
+    }
 }
 
 @Composable

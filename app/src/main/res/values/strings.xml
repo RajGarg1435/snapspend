@@ -63,4 +63,12 @@
     <string name="settings_about_github">View source on GitHub</string>
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
+    <string name="reminder_channel_name">Monthly reminder</string>
+    <string name="reminder_channel_description">A monthly reminder to add your expenses</string>
+    <string name="reminder_notification_title">Time to log your expenses</string>
+    <string name="reminder_notification_text_total">You have spent %1$s so far this month. Tap to add any you missed.</string>
+    <string name="reminder_notification_text">Tap to add the expenses you missed.</string>
+    <string name="settings_notifications_blocked">Notifications are turned off for SnapSpend, so the reminder cannot be shown.</string>
+    <string name="settings_open_notification_settings">Open notification settings</string>
+    <string name="settings_send_test">Send test notification</string>
 </resources>
