@@ -19,6 +19,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -34,6 +36,7 @@ import com.rajgarg.snapspend.ui.screens.HomeScreen
 import com.rajgarg.snapspend.ui.screens.SettingsScreen
 import com.rajgarg.snapspend.ui.screens.StatsScreen
 import com.rajgarg.snapspend.ui.viewmodels.AddEditViewModel
+import com.rajgarg.snapspend.ui.viewmodels.Feedback
 import com.rajgarg.snapspend.ui.viewmodels.HomeViewModel
 import com.rajgarg.snapspend.ui.viewmodels.SettingsViewModel
 import com.rajgarg.snapspend.ui.viewmodels.StatsViewModel
@@ -115,8 +118,19 @@ fun AppNavigation(modifier: Modifier = Modifier) {
                         creationCallback = { factory -> factory.create(key) }
                     )
                     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+                    val haptic = LocalHapticFeedback.current
                     LaunchedEffect(viewModel) {
                         viewModel.closeEvents.collect { backStack.removeLastOrNull() }
+                    }
+                    LaunchedEffect(viewModel) {
+                        viewModel.feedbackEvents.collect { feedback ->
+                            haptic.performHapticFeedback(
+                                when (feedback) {
+                                    Feedback.Success -> HapticFeedbackType.Confirm
+                                    Feedback.Error -> HapticFeedbackType.Reject
+                                }
+                            )
+                        }
                     }
                     AddEditScreen(
                         uiState = uiState,

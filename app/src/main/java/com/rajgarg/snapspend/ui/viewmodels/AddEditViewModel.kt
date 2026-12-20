@@ -32,6 +32,10 @@ import kotlin.coroutines.cancellation.CancellationException
 enum class AmountError { Empty, Invalid, NotPositive, TooLarge }
 
 enum class ScanResult { Filled, FilledGuess, NoAmount, Failed }
+
+/** One-time vibration request from the ViewModel; the screen performs it. */
+enum class Feedback { Success, Error }
+
 const val NOTE_MAX_LENGTH = 200
 
 data class AddEditUiState(
@@ -73,6 +77,10 @@ class AddEditViewModel @AssistedInject constructor(
     // One-time event: tells the screen to close itself (after save, or if the expense is missing).
     private val _closeEvents = Channel<Unit>(Channel.BUFFERED)
     val closeEvents = _closeEvents.receiveAsFlow()
+
+    // One-time event: tells the screen to vibrate. Not part of the state, so it never replays on rotation.
+    private val _feedbackEvents = Channel<Feedback>(Channel.BUFFERED)
+    val feedbackEvents = _feedbackEvents.receiveAsFlow()
 
     private var existing: Expense? = null
 
@@ -147,13 +155,17 @@ class AddEditViewModel @AssistedInject constructor(
                 val text = recognizer.recognize(uri)
                 val parsed = parser.parseTotal(text)
                 if (parsed == null) {
+                    _feedbackEvents.trySend(Feedback.Error)
                     _uiState.update {
                         it.copy(isScanning = false, scanResult = ScanResult.NoAmount)
                     }
                 } else {
                     filledFromScan = true
-                    // Success sound only for a confident total, not for a guess.
-                    if (!parsed.isGuess) soundEffects.play(Sound.SCAN_DONE)
+                    // Sound and vibration only for a confident total, not for a guess.
+                    if (!parsed.isGuess) {
+                        soundEffects.play(Sound.SCAN_DONE)
+                        _feedbackEvents.trySend(Feedback.Success)
+                    }
                     _uiState.update {
                         it.copy(
                             isScanning = false,
@@ -170,6 +182,7 @@ class AddEditViewModel @AssistedInject constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                _feedbackEvents.trySend(Feedback.Error)
                 _uiState.update { it.copy(isScanning = false, scanResult = ScanResult.Failed) }
             }
         }
@@ -190,6 +203,7 @@ class AddEditViewModel @AssistedInject constructor(
             else -> null
         }
         if (amountError != null || minor == null || categoryId == null || dateInFuture) {
+            _feedbackEvents.trySend(Feedback.Error)
             _uiState.update {
                 it.copy(
                     amountError = amountError,
@@ -218,10 +232,12 @@ class AddEditViewModel @AssistedInject constructor(
             try {
                 repository.saveExpense(expense)
                 soundEffects.play(Sound.SAVED)
+                _feedbackEvents.trySend(Feedback.Success)
                 _closeEvents.send(Unit)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
+                _feedbackEvents.trySend(Feedback.Error)
                 _uiState.update { it.copy(isSaving = false, saveFailed = true) }
             }
         }
