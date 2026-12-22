@@ -5,6 +5,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,7 +14,10 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -33,10 +37,13 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusEvent
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -50,8 +57,13 @@ import com.rajgarg.snapspend.ui.viewmodels.AddEditUiState
 import com.rajgarg.snapspend.ui.viewmodels.AmountError
 import com.rajgarg.snapspend.ui.viewmodels.NOTE_MAX_LENGTH
 import com.rajgarg.snapspend.ui.viewmodels.ScanResult
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private const val DAY_MILLIS = 86_400_000L
+
+// The keyboard animates open; wait a moment so the field is scrolled into the final, smaller area.
+private const val KEYBOARD_SETTLE_MILLIS = 300L
 
 @StringRes
 private fun AmountError.messageRes(): Int = when (this) {
@@ -69,7 +81,11 @@ private fun ScanResult.messageRes(): Int = when (this) {
     ScanResult.Failed -> R.string.scan_failed
 }
 
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalLayoutApi::class,
+    ExperimentalFoundationApi::class
+)
 @Composable
 fun AddEditScreen(
     uiState: AddEditUiState,
@@ -101,6 +117,10 @@ fun AddEditScreen(
         pendingPhotoUri = null
     }
 
+    // Used to scroll the note field into view when the keyboard opens.
+    val scope = rememberCoroutineScope()
+    val noteBringIntoView = remember { BringIntoViewRequester() }
+
     if (uiState.isLoading) {
         Box(modifier = modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             CircularProgressIndicator()
@@ -111,6 +131,7 @@ fun AddEditScreen(
         Column(
             modifier = modifier
                 .fillMaxSize()
+                .imePadding() // shrink the scrollable area by the keyboard height
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -249,7 +270,17 @@ fun AddEditScreen(
                     )
                 },
                 maxLines = 3,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .bringIntoViewRequester(noteBringIntoView)
+                    .onFocusEvent { focusState ->
+                        if (focusState.isFocused) {
+                            scope.launch {
+                                delay(KEYBOARD_SETTLE_MILLIS)
+                                noteBringIntoView.bringIntoView()
+                            }
+                        }
+                    }
             )
 
             if (uiState.saveFailed) {
