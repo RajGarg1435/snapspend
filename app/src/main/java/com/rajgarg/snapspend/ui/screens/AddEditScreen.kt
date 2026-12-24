@@ -1,5 +1,6 @@
 package com.rajgarg.snapspend.ui.screens
 
+import android.content.ActivityNotFoundException
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -109,6 +110,8 @@ fun AddEditScreen(
 
     // Uri of the photo being taken; saved so it survives rotation while the camera is open.
     var pendingPhotoUri by rememberSaveable { mutableStateOf<Uri?>(null) }
+    // True when the phone has no camera app that can take the photo.
+    var cameraUnavailable by rememberSaveable { mutableStateOf(false) }
     val takePhoto = rememberLauncherForActivityResult(
         ActivityResultContracts.TakePicture()
     ) { success ->
@@ -149,9 +152,16 @@ fun AddEditScreen(
             ) {
                 OutlinedButton(
                     onClick = {
+                        cameraUnavailable = false
                         val photoUri = createReceiptPhotoUri(context)
                         pendingPhotoUri = photoUri
-                        takePhoto.launch(photoUri)
+                        try {
+                            takePhoto.launch(photoUri)
+                        } catch (e: ActivityNotFoundException) {
+                            // No camera app installed: do not crash, point to the gallery instead.
+                            pendingPhotoUri = null
+                            cameraUnavailable = true
+                        }
                     },
                     enabled = !uiState.isScanning,
                     modifier = Modifier.weight(1f)
@@ -169,6 +179,13 @@ fun AddEditScreen(
                 ) {
                     Text(text = stringResource(R.string.action_pick_photo))
                 }
+            }
+            if (cameraUnavailable) {
+                Text(
+                    text = stringResource(R.string.error_camera_unavailable),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
             if (uiState.isScanning) {
                 Text(
