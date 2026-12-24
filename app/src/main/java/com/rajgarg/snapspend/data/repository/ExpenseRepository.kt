@@ -6,6 +6,7 @@ import com.rajgarg.snapspend.data.db.Expense
 import com.rajgarg.snapspend.data.db.ExpenseDao
 import com.rajgarg.snapspend.data.db.ExpenseWithCategory
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 import javax.inject.Inject
 
 class ExpenseRepository @Inject constructor(
@@ -34,9 +35,15 @@ class ExpenseRepository @Inject constructor(
 
     suspend fun deleteExpense(id: Long) = expenseDao.deleteById(id)
 
-    suspend fun seedCategoriesIfEmpty() {
-        if (categoryDao.count() == 0) {
-            categoryDao.insertAll(defaultCategories)
+    /**
+     * Adds every default category that is not in the database yet (matched by name).
+     * Works for a fresh install and for an older install that is missing a newly added category.
+     */
+    suspend fun ensureDefaultCategories() {
+        val existingNames = categoryDao.observeAll().first().map { it.name }.toSet()
+        val missing = defaultCategories.filter { it.name !in existingNames }
+        if (missing.isNotEmpty()) {
+            categoryDao.insertAll(missing)
         }
     }
 
@@ -48,6 +55,7 @@ class ExpenseRepository @Inject constructor(
         Category(name = "Health", colour = 0xFF81C784),
         Category(name = "Entertainment", colour = 0xFF4DD0E1),
         Category(name = "Lent to friend", colour = 0xFFA1887F),
+        Category(name = "Stationery", colour = 0xFFF06292),
         Category(name = "Other", colour = 0xFF90A4AE)
     )
 }

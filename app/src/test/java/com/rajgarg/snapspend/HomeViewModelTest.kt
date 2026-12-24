@@ -144,7 +144,7 @@ class HomeViewModelTest {
     fun init_seedsDefaultCategories() {
         createViewModel(flowOf(emptyList()))
 
-        coVerify(exactly = 1) { repository.seedCategoriesIfEmpty() }
+        coVerify(exactly = 1) { repository.ensureDefaultCategories() }
     }
 
     @Test

@@ -77,7 +77,7 @@ class HomeViewModel @Inject constructor(
         )
 
     init {
-        viewModelScope.launch { repository.seedCategoriesIfEmpty() }
+        viewModelScope.launch { repository.ensureDefaultCategories() }
     }
 
     fun onPreviousMonth() {
