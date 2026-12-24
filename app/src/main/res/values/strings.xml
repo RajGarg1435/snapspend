@@ -1,80 +1,124 @@
 <resources>
+
+    <!-- ===== App ===== -->
     <string name="app_name">SnapSpend</string>
+
+    <!-- ===== Screen and navigation titles ===== -->
     <string name="screen_home">Home</string>
     <string name="screen_add_edit">Add / Edit expense</string>
     <string name="screen_stats">Stats</string>
     <string name="screen_settings">Settings</string>
-    <string name="action_add_expense">Add expense</string>
 
-    <string name="home_empty">No expenses yet</string>
-    <string name="home_error">Something went wrong</string>
-    <string name="action_add_sample">Add sample expense (test)</string>
+    <!-- ===== Common actions ===== -->
+    <string name="action_add_expense">Add expense</string>
+    <string name="action_save">Save</string>
+    <string name="action_ok">OK</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_delete">Delete</string>
+    <!-- Accessibility label of the trash icon on a list row -->
     <string name="action_delete_expense">Delete expense</string>
+    <string name="action_previous_month">Previous month</string>
+    <string name="action_next_month">Next month</string>
+
+    <!-- ===== Home screen ===== -->
+    <string name="home_month_total">Total spent: %1$s</string>
+    <string name="home_empty_month">No expenses this month</string>
+    <string name="home_empty_hint">Add an expense by hand or scan a receipt.</string>
+    <string name="home_error">Something went wrong</string>
+    <!-- Possibly unused: check with Refactor > Remove Unused Resources -->
+    <string name="home_empty">No expenses yet</string>
+
+    <!-- ===== Add / Edit expense: titles and labels ===== -->
     <string name="title_add_expense">Add expense</string>
     <string name="title_edit_expense">Edit expense</string>
     <string name="label_amount">Amount (INR)</string>
     <string name="label_category">Category</string>
     <string name="label_note">Note (optional)</string>
+    <!-- %1$d = characters typed, %2$d = maximum allowed -->
+    <string name="note_counter">%1$d/%2$d</string>
+    <!-- %1$s = formatted date, for example 24 Dec 2026 -->
     <string name="button_date">Date: %1$s</string>
-    <string name="action_save">Save</string>
-    <string name="action_ok">OK</string>
-    <string name="action_cancel">Cancel</string>
+    <string name="date_today">Today</string>
+    <string name="date_yesterday">Yesterday</string>
+
+    <!-- ===== Add / Edit expense: validation and save errors ===== -->
     <string name="error_amount_empty">Enter an amount</string>
     <string name="error_amount_invalid">Enter a valid amount, like 250 or 250.50</string>
     <string name="error_amount_zero">Amount must be greater than zero</string>
     <string name="error_amount_large">Amount can be at most ₹10,00,000</string>
     <string name="error_category_required">Choose a category</string>
-    <string name="error_save_failed">Could not save. Please try again.</string>
     <string name="error_date_future">Date can\'t be in the future</string>
-    <string name="home_month_total">Total spent: %1$s</string>
-    <string name="home_empty_month">No expenses this month</string>
-    <string name="action_previous_month">Previous month</string>
-    <string name="action_next_month">Next month</string>
-    <string name="action_scan_receipt">Scan receipt</string>
-    <string name="scan_reading">Reading receipt…</string>
-    <string name="scan_filled">Amount filled from the receipt. Please check it before saving.</string>
-    <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
-    <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
-    <string name="scan_filled_guess">No clear total found, so the largest amount was filled. Please check it carefully.</string>
+    <string name="error_save_failed">Could not save. Please try again.</string>
+
+    <!-- ===== Receipt scanning ===== -->
     <string name="action_take_photo">Take photo</string>
     <string name="action_pick_photo">From gallery</string>
+    <string name="error_camera_unavailable">No camera app found. Pick a photo from the gallery instead.</string>
+    <string name="scan_reading">Reading receipt…</string>
+    <string name="scan_filled">Amount filled from the receipt. Please check it before saving.</string>
+    <string name="scan_filled_guess">No clear total found, so the largest amount was filled. Please check it carefully.</string>
+    <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
+    <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
+    <!-- Possibly unused: check with Refactor > Remove Unused Resources -->
+    <string name="action_scan_receipt">Scan receipt</string>
+
+    <!-- ===== Delete confirmation dialog ===== -->
     <string name="dialog_delete_title">Delete this expense?</string>
+    <!-- %1$s = category name, %2$s = amount -->
     <string name="dialog_delete_message_item">%1$s · %2$s will be removed. This cannot be undone.</string>
     <string name="dialog_delete_message">This expense will be removed. This cannot be undone.</string>
-    <string name="action_delete">Delete</string>
+
+    <!-- ===== Stats screen ===== -->
+    <string name="stats_range_this_month">This month</string>
+    <!-- %1$d = number of months (3, 6, 12) -->
     <string name="stats_range_months">%1$d months</string>
     <string name="stats_total">Total</string>
     <string name="stats_average">Average per month</string>
     <string name="stats_by_category">By category</string>
-    <string name="stats_chart_description">Bar chart of spending per month</string>
+    <!-- %1$d = percentage, %% prints a literal percent sign -->
     <string name="stats_percent">%1$d%%</string>
     <string name="stats_empty">No expenses in this period</string>
     <string name="stats_error">Could not load statistics</string>
-    <string name="stats_range_this_month">This month</string>
+    <!-- Accessibility descriptions of the charts -->
+    <string name="stats_chart_description">Bar chart of spending per month</string>
     <string name="stats_pie_description">Pie chart of spending by category</string>
+
+    <!-- ===== Settings: monthly reminder ===== -->
     <string name="settings_reminder_title">Monthly reminder</string>
     <string name="settings_reminder_description">Get a reminder once a month to add your expenses.</string>
+    <!-- %1$d = day of the month (1 to 28) -->
     <string name="settings_reminder_day">Remind me on day %1$d of every month</string>
     <string name="settings_reminder_time_note">Reminders arrive at 9:00 AM.</string>
+    <string name="settings_notifications_blocked">Notifications are turned off for SnapSpend, so the reminder cannot be shown.</string>
+    <string name="settings_open_notification_settings">Open notification settings</string>
+
+    <!-- ===== Settings: sound effects ===== -->
+    <string name="settings_sound_title">Sound effects</string>
+    <string name="settings_sound_description">Soft sounds when you save, scan or delete.</string>
+
+    <!-- ===== Settings: About section ===== -->
     <string name="settings_about_title">About SnapSpend</string>
+    <!-- %1$s = version name, for example 1.0 -->
     <string name="settings_about_version">Version %1$s</string>
     <string name="settings_about_developer">Developed by Raj Garg with ❤️</string>
     <string name="settings_about_description">SnapSpend is an offline expense tracker. Receipts are scanned on your phone and your data never leaves it. Built while learning and building apps like this.</string>
     <string name="settings_about_github">View source on GitHub</string>
+    <!-- Screen-reader state of the expandable About row -->
     <string name="state_expanded">Expanded</string>
     <string name="state_collapsed">Collapsed</string>
+
+    <!-- ===== Monthly reminder notification ===== -->
     <string name="reminder_channel_name">Monthly reminder</string>
     <string name="reminder_channel_description">A monthly reminder to add your expenses</string>
     <string name="reminder_notification_title">Time to log your expenses</string>
+    <!-- %1$s = this month's total, formatted as money -->
     <string name="reminder_notification_text_total">You have spent %1$s so far this month. Tap to add any you missed.</string>
     <string name="reminder_notification_text">Tap to add the expenses you missed.</string>
-    <string name="settings_notifications_blocked">Notifications are turned off for SnapSpend, so the reminder cannot be shown.</string>
-    <string name="settings_open_notification_settings">Open notification settings</string>
+
+    <!-- ===== TEMPORARY: remove on polish day together with their code ===== -->
+    <!-- Used only by the "Send test notification" button in Settings -->
     <string name="settings_send_test">Send test notification</string>
-    <string name="settings_sound_title">Sound effects</string>
-    <string name="settings_sound_description">Soft sounds when you save, scan or delete.</string>
-    <string name="date_today">Today</string>
-    <string name="date_yesterday">Yesterday</string>
-    <string name="note_counter">%1$d/%2$d</string>
-    <string name="home_empty_hint">Add an expense by hand or scan a receipt.</string>
+    <!-- Leftover from the first Room test, probably unused now -->
+    <string name="action_add_sample">Add sample expense (test)</string>
+
 </resources>
