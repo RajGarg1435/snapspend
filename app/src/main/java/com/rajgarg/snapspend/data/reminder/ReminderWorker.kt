@@ -24,11 +24,10 @@ class ReminderWorker @AssistedInject constructor(
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
-        val isTest = inputData.getBoolean(KEY_IS_TEST, false)
         val settings = settingsRepository.settings.first()
 
         // The user may have switched the reminder off after this work was scheduled.
-        if (!isTest && !settings.reminderEnabled) return Result.success()
+        if (!settings.reminderEnabled) return Result.success()
 
         val month = currentYearMonth()
         val totalMinor = expenseRepository
@@ -42,7 +41,7 @@ class ReminderWorker @AssistedInject constructor(
         )
 
         // Chain the next month's reminder (last step, see note in ReminderScheduler).
-        if (!isTest) scheduler.schedule(settings.reminderDay)
+        scheduler.schedule(settings.reminderDay)
         return Result.success()
     }
 }

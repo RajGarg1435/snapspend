@@ -114,10 +114,7 @@
     <!-- %1$s = this month's total, formatted as money -->
     <string name="reminder_notification_text_total">You have spent %1$s so far this month. Tap to add any you missed.</string>
     <string name="reminder_notification_text">Tap to add the expenses you missed.</string>
-
-    <!-- ===== TEMPORARY: remove on polish day together with their code ===== -->
-    <!-- Used only by the "Send test notification" button in Settings -->
-    <string name="settings_send_test">Send test notification</string>
+    
     <!-- Leftover from the first Room test, probably unused now -->
     <string name="action_add_sample">Add sample expense (test)</string>
 

@@ -62,7 +62,6 @@ fun SettingsScreen(
     uiState: SettingsUiState,
     onReminderToggled: (Boolean) -> Unit,
     onReminderDayChanged: (Int) -> Unit,
-    onSendTestNotification: () -> Unit,
     onSoundToggled: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -123,8 +122,7 @@ fun SettingsScreen(
                     showBlockedHint = showBlockedHint,
                     onReminderToggled = handleToggle,
                     onReminderDayChanged = onReminderDayChanged,
-                    onOpenNotificationSettings = openNotificationSettings,
-                    onSendTestNotification = onSendTestNotification
+                    onOpenNotificationSettings = openNotificationSettings
                 )
                 HorizontalDivider()
                 SoundSettings(
@@ -145,8 +143,7 @@ private fun ReminderSettings(
     showBlockedHint: Boolean,
     onReminderToggled: (Boolean) -> Unit,
     onReminderDayChanged: (Int) -> Unit,
-    onOpenNotificationSettings: () -> Unit,
-    onSendTestNotification: () -> Unit
+    onOpenNotificationSettings: () -> Unit
 ) {
     // The whole row is the touch target for the switch (48dp+ and one TalkBack element).
     Row(
@@ -210,14 +207,6 @@ private fun ReminderSettings(
         text = stringResource(R.string.settings_reminder_time_note),
         style = MaterialTheme.typography.bodySmall
     )
-
-    // Temporary (Day 13: remove). Runs the real worker once, right now.
-    TextButton(
-        onClick = onSendTestNotification,
-        enabled = state.reminderEnabled
-    ) {
-        Text(text = stringResource(R.string.settings_send_test))
-    }
 }
 
 @Composable

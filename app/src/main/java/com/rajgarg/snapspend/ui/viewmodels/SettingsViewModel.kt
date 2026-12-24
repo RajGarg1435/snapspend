@@ -70,9 +70,4 @@ class SettingsViewModel @Inject constructor(
         // Preview: lets the user hear what they just turned on.
         if (enabled) soundEffects.playNow(Sound.SAVED)
     }
-
-    // Temporary: used to test the notification without waiting a month. Removed on Day 13.
-    fun onSendTestNotification() {
-        reminderScheduler.sendTestNow()
-    }
 }
