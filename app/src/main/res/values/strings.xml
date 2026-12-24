@@ -5,7 +5,6 @@
 
     <!-- ===== Screen and navigation titles ===== -->
     <string name="screen_home">Home</string>
-    <string name="screen_add_edit">Add / Edit expense</string>
     <string name="screen_stats">Stats</string>
     <string name="screen_settings">Settings</string>
 
@@ -25,8 +24,6 @@
     <string name="home_empty_month">No expenses this month</string>
     <string name="home_empty_hint">Add an expense by hand or scan a receipt.</string>
     <string name="home_error">Something went wrong</string>
-    <!-- Possibly unused: check with Refactor > Remove Unused Resources -->
-    <string name="home_empty">No expenses yet</string>
 
     <!-- ===== Add / Edit expense: titles and labels ===== -->
     <string name="title_add_expense">Add expense</string>
@@ -59,8 +56,6 @@
     <string name="scan_filled_guess">No clear total found, so the largest amount was filled. Please check it carefully.</string>
     <string name="scan_no_amount">Could not find a total on this image. Please type the amount.</string>
     <string name="scan_failed">Could not read this image. Try a clearer photo.</string>
-    <!-- Possibly unused: check with Refactor > Remove Unused Resources -->
-    <string name="action_scan_receipt">Scan receipt</string>
 
     <!-- ===== Delete confirmation dialog ===== -->
     <string name="dialog_delete_title">Delete this expense?</string>
@@ -114,8 +109,6 @@
     <!-- %1$s = this month's total, formatted as money -->
     <string name="reminder_notification_text_total">You have spent %1$s so far this month. Tap to add any you missed.</string>
     <string name="reminder_notification_text">Tap to add the expenses you missed.</string>
-    
-    <!-- Leftover from the first Room test, probably unused now -->
-    <string name="action_add_sample">Add sample expense (test)</string>
+
 
 </resources>
