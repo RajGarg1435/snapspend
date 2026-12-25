@@ -1,6 +1,7 @@
 package com.rajgarg.snapspend.ui.viewmodels
 
 import android.net.Uri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.rajgarg.snapspend.data.db.Category
@@ -38,6 +39,14 @@ enum class Feedback { Success, Error }
 
 const val NOTE_MAX_LENGTH = 200
 
+// Keys under which the form is kept in SavedStateHandle (survives process death).
+private const val KEY_AMOUNT = "form_amount"
+private const val KEY_CATEGORY = "form_category"
+private const val KEY_DATE = "form_date"
+private const val KEY_NOTE = "form_note"
+private const val KEY_SCAN = "form_from_scan"
+private val FORM_KEYS = listOf(KEY_AMOUNT, KEY_CATEGORY, KEY_DATE, KEY_NOTE)
+
 data class AddEditUiState(
     val isEdit: Boolean = false,
     val isLoading: Boolean = false,
@@ -61,7 +70,9 @@ class AddEditViewModel @AssistedInject constructor(
     private val repository: ExpenseRepository,
     private val recognizer: ReceiptTextRecognizer,
     private val parser: ReceiptParser,
-    private val soundEffects: SoundEffects
+    private val soundEffects: SoundEffects,
+    // Hilt provides the real one. The default only keeps older unit tests compiling.
+    private val savedStateHandle: SavedStateHandle = SavedStateHandle()
 ) : ViewModel() {
 
     @AssistedFactory
@@ -69,8 +80,18 @@ class AddEditViewModel @AssistedInject constructor(
         fun create(key: AddEdit): AddEditViewModel
     }
 
+    // True when the process was killed and Android gave us back what the user had typed.
+    private val hasRestoredForm = FORM_KEYS.any { savedStateHandle.contains(it) }
+
     private val _uiState = MutableStateFlow(
-        AddEditUiState(isEdit = key.expenseId != null, isLoading = key.expenseId != null)
+        AddEditUiState(
+            isEdit = key.expenseId != null,
+            isLoading = key.expenseId != null,
+            amountText = savedStateHandle.get<String>(KEY_AMOUNT) ?: "",
+            selectedCategoryId = savedStateHandle.get<Long>(KEY_CATEGORY),
+            dateMillis = savedStateHandle.get<Long>(KEY_DATE) ?: todayUtcMillis(),
+            note = savedStateHandle.get<String>(KEY_NOTE) ?: ""
+        )
     )
     val uiState: StateFlow<AddEditUiState> = _uiState.asStateFlow()
 
@@ -85,7 +106,7 @@ class AddEditViewModel @AssistedInject constructor(
     private var existing: Expense? = null
 
     // True once a scan has filled the amount; such an expense is saved with source = SCAN.
-    private var filledFromScan = false
+    private var filledFromScan = savedStateHandle.get<Boolean>(KEY_SCAN) ?: false
 
     init {
         viewModelScope.launch {
@@ -111,6 +132,11 @@ class AddEditViewModel @AssistedInject constructor(
             return
         }
         existing = expense
+        if (hasRestoredForm) {
+            // The user's unsaved edits were restored; the database copy must not overwrite them.
+            _uiState.update { it.copy(isLoading = false) }
+            return
+        }
         _uiState.update {
             it.copy(
                 isLoading = false,
@@ -124,6 +150,7 @@ class AddEditViewModel @AssistedInject constructor(
 
     fun onAmountChange(text: String) {
         val filtered = text.filter { it.isDigit() || it == '.' || it == ',' }.take(15)
+        savedStateHandle[KEY_AMOUNT] = filtered
         _uiState.update {
             it.copy(
                 amountText = filtered,
@@ -135,15 +162,19 @@ class AddEditViewModel @AssistedInject constructor(
     }
 
     fun onCategorySelected(id: Long) {
+        savedStateHandle[KEY_CATEGORY] = id
         _uiState.update { it.copy(selectedCategoryId = id, categoryError = false) }
     }
 
     fun onDateSelected(millis: Long) {
+        savedStateHandle[KEY_DATE] = millis
         _uiState.update { it.copy(dateMillis = millis, dateError = false) }
     }
 
     fun onNoteChange(text: String) {
-        _uiState.update { it.copy(note = text.take(NOTE_MAX_LENGTH)) }
+        val limited = text.take(NOTE_MAX_LENGTH)
+        savedStateHandle[KEY_NOTE] = limited
+        _uiState.update { it.copy(note = limited) }
     }
 
     /** Called with the image the user picked. Fills the amount field; never saves by itself. */
@@ -161,6 +192,9 @@ class AddEditViewModel @AssistedInject constructor(
                     }
                 } else {
                     filledFromScan = true
+                    savedStateHandle[KEY_SCAN] = true
+                    val amountText = minorToPlainText(parsed.amountMinor)
+                    savedStateHandle[KEY_AMOUNT] = amountText
                     // Sound and vibration only for a confident total, not for a guess.
                     if (!parsed.isGuess) {
                         soundEffects.play(Sound.SCAN_DONE)
@@ -169,7 +203,7 @@ class AddEditViewModel @AssistedInject constructor(
                     _uiState.update {
                         it.copy(
                             isScanning = false,
-                            amountText = minorToPlainText(parsed.amountMinor),
+                            amountText = amountText,
                             amountError = null,
                             scanResult = if (parsed.isGuess) {
                                 ScanResult.FilledGuess
