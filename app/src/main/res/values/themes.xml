@@ -1,5 +1,21 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.SnapSpend" parent="android:Theme.Material.Light.NoActionBar" />
+    <!-- Dark green from the app logo. Used by the splash and as the window background,
+         so there is no white flash on dark phones. -->
+    <color name="splash_background">#0E413A</color>
+
+    <!-- The app's normal theme (applied after the splash). -->
+    <style name="Theme.SnapSpend" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/splash_background</item>
+    </style>
+
+    <!-- Shown only while the app is starting. installSplashScreen() switches to
+         Theme.SnapSpend (postSplashScreenTheme) when the first screen is ready. -->
+    <style name="Theme.SnapSpend.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_logo_foreground</item>
+        <item name="postSplashScreenTheme">@style/Theme.SnapSpend</item>
+    </style>
+
 </resources>

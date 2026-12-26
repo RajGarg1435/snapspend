@@ -6,6 +6,7 @@ ksp = "2.3.13"
 
 # --- AndroidX core and Compose ---
 coreKtx = "1.19.1"
+splashScreen = "1.2.0"
 activityCompose = "1.13.0"
 composeBom = "2026.02.01"
 
@@ -43,6 +44,7 @@ coroutinesTestInstrumented = "1.10.2"
 [libraries]
 # --- AndroidX core ---
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
+androidx-core-splashscreen = { group = "androidx.core", name = "core-splashscreen", version.ref = "splashScreen" }
 androidx-lifecycle-runtime-ktx = { group = "androidx.lifecycle", name = "lifecycle-runtime-ktx", version.ref = "lifecycle" }
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
 
