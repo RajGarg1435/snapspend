@@ -8,7 +8,7 @@ ksp = "2.3.13"
 coreKtx = "1.19.1"
 splashScreen = "1.2.0"
 activityCompose = "1.13.0"
-composeBom = "2026.02.01"
+composeBom = "2026.12.00"
 
 # --- Navigation, lifecycle, serialization ---
 nav3 = "1.2.2"
