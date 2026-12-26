@@ -13,6 +13,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
@@ -23,13 +25,20 @@ internal fun SoundSettings(
     enabled: Boolean,
     onToggled: (Boolean) -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .toggleable(
                 value = enabled,
                 role = Role.Switch,
-                onValueChange = onToggled
+                onValueChange = { enable ->
+                    haptic.performHapticFeedback(
+                        if (enable) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                    )
+                    onToggled(enable)
+                }
             )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically

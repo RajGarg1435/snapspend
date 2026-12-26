@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -61,6 +63,7 @@ fun HomeScreen(
 ) {
     // Id of the expense waiting for delete confirmation (null = no dialog).
     var pendingDeleteId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val haptic = LocalHapticFeedback.current
 
     Column(modifier = modifier.fillMaxSize()) {
         MonthHeader(
@@ -124,6 +127,7 @@ fun HomeScreen(
             },
             confirmButton = {
                 TextButton(onClick = {
+                    haptic.performHapticFeedback(HapticFeedbackType.Confirm)
                     onDeleteClick(pendingId)
                     pendingDeleteId = null
                 }) {

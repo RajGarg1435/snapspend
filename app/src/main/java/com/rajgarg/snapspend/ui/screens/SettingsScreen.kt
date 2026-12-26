@@ -43,7 +43,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -145,6 +147,8 @@ private fun ReminderSettings(
     onReminderDayChanged: (Int) -> Unit,
     onOpenNotificationSettings: () -> Unit
 ) {
+    val haptic = LocalHapticFeedback.current
+
     // The whole row is the touch target for the switch (48dp+ and one TalkBack element).
     Row(
         modifier = Modifier
@@ -152,7 +156,12 @@ private fun ReminderSettings(
             .toggleable(
                 value = state.reminderEnabled,
                 role = Role.Switch,
-                onValueChange = onReminderToggled
+                onValueChange = { enable ->
+                    haptic.performHapticFeedback(
+                        if (enable) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff
+                    )
+                    onReminderToggled(enable)
+                }
             )
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
