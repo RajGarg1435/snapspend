@@ -3,6 +3,11 @@
 </p>
 
 <h1 align="center">SnapSpend</h1>
+<p align="center">
+  <a href="https://github.com/RajGarg1435/snapspend/actions/workflows/ci.yml">
+    <img src="https://github.com/RajGarg1435/snapspend/actions/workflows/ci.yml/badge.svg" alt="CI status" />
+  </a>
+</p>
 
 <p align="center">
   An offline expense tracker for Android that reads your receipts for you.<br/>
