@@ -1,76 +1,111 @@
-# SnapSpend
+<p align="center">
+  <img src="docs/snapspend_logo_512.png" alt="SnapSpend logo" width="140" />
+</p>
 
-SnapSpend is a personal, offline-first expense tracker for Android. It is written in Kotlin with Jetpack Compose and can read the total from a photographed receipt using on-device text recognition, so no receipt image ever leaves the phone.
+<h1 align="center">SnapSpend</h1>
 
-## Features (planned for version 1)
+<p align="center">
+  An offline expense tracker for Android that reads your receipts for you.<br/>
+  Built with Kotlin, Jetpack Compose, MVVM, Hilt and Room.
+</p>
 
-- Add, edit and delete expenses by hand, with an amount, category, date and note
-- Scan a receipt with ML Kit text recognition and get the total pre-filled for review (nothing is saved without confirmation)
-- Works fully offline: the local database is the single source of truth
-- Default categories built for student life, including a special "Lent to friend" category that is kept out of monthly totals and charts
-- Monthly statistics with a category breakdown and a 3, 6 or 12 month trend chart
-- Optional display of amounts in another currency, using live exchange rates when the phone is online
-- A monthly reminder notification and a small settings screen
-- No login and no analytics. All data stays on the device
+---
 
-## Project status
+## What it does
 
-Requirements are complete (see the SRS below). The Android project skeleton is in place and implementation is in progress. Screenshots and a demo will be added once the main screens are working.
+SnapSpend is made for students who want to know where their money goes, without signing up for anything. Everything stays on your phone.
 
-## Tech stack (planned)
+- **Scan a receipt:** take a photo or pick one from the gallery. The total is read on the device with ML Kit and filled into the form. It never saves by itself, you always check it first.
+- **Add expenses by hand:** amount, category, date and an optional note. Quick "Today" and "Yesterday" chips.
+- **Monthly home screen:** browse month by month, see the total, edit or delete any entry (with a confirmation).
+- **Stats:** spending per month (3, 6 or 12 months) and a breakdown by category.
+- **Monthly reminder:** a notification on the day you choose, showing what you have spent so far.
+- **Student categories:** Food, Travel, Shopping, Bills, Health, Entertainment, Stationery, "Lent to friend" and Other.
+- **Small details:** sound effects and haptics (sound can be switched off), a splash screen, an adaptive and themed launcher icon, and TalkBack labels.
 
-| Area | Choice |
-|---|---|
-| Language and UI | Kotlin, Jetpack Compose, Material 3, Navigation Compose |
-| Architecture | MVVM with a Repository layer, Hilt for dependency injection |
-| Local data | Room (single source of truth), DataStore for settings |
-| Async | Kotlin Coroutines, Flow and StateFlow |
-| Network | Retrofit, OkHttp, kotlinx.serialization (exchange rates from frankfurter.app, no API key) |
-| Background work | WorkManager |
-| Receipt scanning | ML Kit Text Recognition (on-device) |
-| Testing | JUnit, MockK, Turbine, coroutines-test, in-memory Room tests, a Compose UI test |
-| CI | GitHub Actions (planned) |
+Amounts are in Indian rupees (INR) only, by design. The first version has no login and no network features.
 
-Minimum Android version is 8.0 (API 26). The app targets Android 16 (API 36).
+## Screenshots
+
+| Home | Add expense | Scan result | Stats | Settings |
+|---|---|---|---|---|
+| ![Home](docs/screenshots/01-home.png) | ![Add expense](docs/screenshots/02-add-expense.png) | ![Scan](docs/screenshots/03-scan.png) | ![Stats](docs/screenshots/04-stats.png) | ![Settings](docs/screenshots/05-settings.png) |
+
+## Download
+
+Get the latest APK from the [Releases](https://github.com/RajGarg1435/snapspend/releases) page and install it on an Android 8.0 (API 26) or newer phone. You may need to allow installs from your browser or file manager.
 
 ## Architecture
 
+MVVM with a Repository. State flows down, events flow up.
+
+```mermaid
+flowchart LR
+    UI["Compose screens<br/>(Home, Add/Edit, Stats, Settings)"] -->|user events| VM["ViewModels<br/>(StateFlow UiState)"]
+    VM -->|UiState| UI
+    VM --> Repo["ExpenseRepository"]
+    Repo --> DB[("Room database<br/>single source of truth")]
+    VM --> OCR["ML Kit text recognition"]
+    VM --> Parser["ReceiptParser<br/>(finds the total)"]
+    VM --> Prefs["SettingsRepository<br/>(DataStore)"]
+    Worker["WorkManager<br/>(monthly reminder)"] --> Repo
+    Worker --> Prefs
 ```
-UI (Compose screens)
-      |  observes StateFlow / sends user actions
-      v
-ViewModel
-      |  calls
-      v
-Repository
-      |            \
-      v             v
-Room database     Retrofit (exchange rates)
+
+- **Room is the single source of truth.** The database emits a `Flow`, the ViewModel turns it into a `StateFlow`, and the screen collects it with `collectAsStateWithLifecycle()`.
+- **Money is stored as whole paise (`Long`)**, never as `Double`, so there are no rounding errors.
+- **The receipt parser is a small pure class**, easy to unit test. It returns a confident total or a best guess, and the UI tells the user which one it is.
+- **One-time events** (close the screen, vibrate) use a `Channel`, so they never replay after rotation.
+- **The Add/Edit form survives process death** through `SavedStateHandle`.
+
+Package layout: `data` (Room, DataStore, OCR, reminders, sound), `domain` (receipt parser), `ui` (screens, ViewModels, navigation, components) and `di` (Hilt modules).
+
+## Tech stack
+
+| Area | Library |
+|---|---|
+| Language and UI | Kotlin, Jetpack Compose, Material 3 |
+| Navigation | Navigation 3 |
+| Architecture | ViewModel, StateFlow, Coroutines and Flow |
+| Dependency injection | Hilt (with KSP) |
+| Database | Room |
+| Settings | DataStore (Preferences) |
+| Background work | WorkManager |
+| Receipt scanning | ML Kit Text Recognition (on device) |
+| Tests | JUnit, MockK, Turbine, kotlinx-coroutines-test, Compose UI tests |
+
+Min SDK 26, target SDK 37.
+
+## Tests
+
+- **95 unit tests** (ViewModels, repository, money formatting, stats, reminder timing, receipt parser, state restore after process death).
+- **20 instrumented tests** (Room DAOs on an in-memory database and the Add/Edit screen with Compose UI tests).
+
+Run the unit tests with:
+
+```
+./gradlew test
 ```
 
-Money is stored as whole minor units (paise) in a `Long`, never as a floating-point number. The receipt parser will be a small, separate class with its own unit tests.
+Instrumented tests need an emulator or a device, and will uninstall the app from a physical phone when they finish, so use an emulator.
 
-## Documentation
+## Build from source
 
-The full [Software Requirements Specification](docs/SRS.pdf) describes the scope, functional and non-functional requirements, and the data model.
+1. Clone the repository and open it in Android Studio.
+2. Let Gradle sync, choose the `app` configuration and run it on a device or emulator.
 
-## Repository layout
+## Notes
 
-- `app/` : the Android application
-- `docs/` : requirements and design documents
-- `gradle/` : version catalog and Gradle wrapper
+- The name "SnapSpend" is only the name of this project. It is not related to any other app with a similar name.
+- Sound effects are from [Mixkit](https://mixkit.co/) (free license).
+- Planned for v1.1: an Undo option after deleting an expense.
 
-## Build and run
+## Author
 
-1. Install the latest stable Android Studio.
-2. Clone the repository: `git clone https://github.com/RajGarg1435/snapspend.git`
-3. Open the folder in Android Studio and let Gradle sync finish.
-4. Run the `app` configuration on a device or emulator running Android 8.0 or higher.
+Built by **Raj Garg**, MCA student at Manipal University Jaipur, as a learning project.
 
-## About this project
-
-SnapSpend is a personal portfolio project and is not published on Google Play. Other apps with a similar name exist; this project is not related to them.
+[GitHub](https://github.com/RajGarg1435)
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+Released under the [MIT License](LICENSE).
