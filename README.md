@@ -7,6 +7,9 @@
   <a href="https://github.com/RajGarg1435/snapspend/actions/workflows/ci.yml">
     <img src="https://github.com/RajGarg1435/snapspend/actions/workflows/ci.yml/badge.svg" alt="CI status" />
   </a>
+  <a href="https://github.com/RajGarg1435/snapspend/releases/latest">
+    <img src="https://img.shields.io/github/v/release/RajGarg1435/snapspend" alt="Latest release" />
+  </a>
 </p>
 
 <p align="center">
@@ -38,7 +41,7 @@ Amounts are in Indian rupees (INR) only, by design. The first version has no log
 
 ## Download
 
-Get the latest APK from the [Releases](https://github.com/RajGarg1435/snapspend/releases) page and install it on an Android 8.0 (API 26) or newer phone. You may need to allow installs from your browser or file manager.
+Download `SnapSpend-v1.0.0.apk` from the [latest release](https://github.com/RajGarg1435/snapspend/releases/latest) and install it on an Android 8.0 (API 26) or newer phone. You may need to allow installs from your browser or file manager.
 
 ## Architecture
 
@@ -78,6 +81,7 @@ Package layout: `data` (Room, DataStore, OCR, reminders, sound), `domain` (recei
 | Background work | WorkManager |
 | Receipt scanning | ML Kit Text Recognition (on device) |
 | Tests | JUnit, MockK, Turbine, kotlinx-coroutines-test, Compose UI tests |
+| CI | GitHub Actions (unit tests on every push) |
 
 Min SDK 26, target SDK 37.
 
@@ -89,15 +93,18 @@ Min SDK 26, target SDK 37.
 Run the unit tests with:
 
 ```
-./gradlew test
+./gradlew testDebugUnitTest
 ```
+
+On Windows use `gradlew.bat testDebugUnitTest`. The same command runs on GitHub Actions for every push to `main`.
 
 Instrumented tests need an emulator or a device, and will uninstall the app from a physical phone when they finish, so use an emulator.
 
 ## Build from source
 
 1. Clone the repository and open it in Android Studio.
-2. Let Gradle sync, choose the `app` configuration and run it on a device or emulator.
+2. Let Gradle sync, choose the `app` configuration and run it on a device or emulator. The debug build needs nothing else.
+3. To build a signed release, create your own `keystore.properties` in the project root (it is git-ignored) with `storeFile`, `storePassword`, `keyAlias` and `keyPassword`, then run `./gradlew assembleRelease`. The APK is created in `app/build/outputs/apk/release/`.
 
 ## Notes
 
