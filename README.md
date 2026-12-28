@@ -31,7 +31,7 @@ SnapSpend is made for students who want to know where their money goes, without 
 - **Student categories:** Food, Travel, Shopping, Bills, Health, Entertainment, Stationery, "Lent to friend" and Other.
 - **Small details:** sound effects and haptics (sound can be switched off), a splash screen, an adaptive and themed launcher icon, and TalkBack labels.
 
-Amounts are in Indian rupees (INR) only, by design. The first version has no login and no network features.
+Amounts are in Indian rupees (INR) only, by design. The first version has no login and no cloud sync.
 
 ## Screenshots
 
@@ -110,6 +110,7 @@ Instrumented tests need an emulator or a device, and will uninstall the app from
 
 - The name "SnapSpend" is only the name of this project. It is not related to any other app with a similar name.
 - Sound effects are from [Mixkit](https://mixkit.co/) (free license).
+- Receipt photos and expense data never leave the phone. The ML Kit library may send anonymous usage and performance metrics to Google.
 - Planned for v1.1: an Undo option after deleting an expense.
 
 ## Author
